@@ -1,5 +1,5 @@
 # Changelog
 
-## zulean (development version)
+## zuproof (development version)
 
 - Initial CRAN submission.

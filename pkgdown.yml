@@ -1,8 +1,9 @@
 pandoc: 3.8.3
 pkgdown: 2.2.1
 pkgdown_sha: ~
-articles: {}
-last_built: 2026-12-10T13:07Z
+articles:
+  zuproof: zuproof.html
+last_built: 2026-12-10T13:59Z
 urls:
-  reference: https://pedrobtz.github.io/zulean/reference
-  article: https://pedrobtz.github.io/zulean/articles
+  reference: https://pedrobtz.github.io/zuproof/reference
+  article: https://pedrobtz.github.io/zuproof/articles

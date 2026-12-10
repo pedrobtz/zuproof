@@ -1,4 +1,4 @@
 # License
 
     YEAR: 2026
-    COPYRIGHT HOLDER: zulean authors
+    COPYRIGHT HOLDER: zuproof authors

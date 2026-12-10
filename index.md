@@ -1,16 +1,16 @@
-# zulean
+# zuproof
 
-The goal of zulean is to …
+The goal of zuproof is to …
 
 ## Installation
 
-You can install the development version of zulean from
+You can install the development version of zuproof from
 [GitHub](https://github.com/) with:
 
 ``` r
 
 # install.packages("pak")
-pak::pak("pedrobtz/zulean")
+pak::pak("pedrobtz/zuproof")
 ```
 
 ## Example
@@ -19,6 +19,6 @@ This is a basic example which shows you how to solve a common problem:
 
 ``` r
 
-library(zulean)
+library(zuproof)
 ## basic example code
 ```
