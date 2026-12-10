@@ -70,9 +70,12 @@ this one query:</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://pedrobtz.github.io/zutable/" class="external-link">zutable</a></span><span class="op">)</span></span>
 <span></span>
+<span><span class="va">positions</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://pedrobtz.github.io/zutable/reference/schema.html" class="external-link">schema</a></span><span class="op">(</span>desk <span class="op">=</span> <span class="va">string</span>, pnl_base <span class="op">=</span> <span class="va">int32</span>, pnl_stress <span class="op">=</span> <span class="va">int32</span><span class="op">)</span></span>
+<span></span>
 <span><span class="va">loss_by_desk</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">positions</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">positions</span><span class="op">[</span>where  <span class="op">=</span> <span class="va">desk</span> <span class="op">!=</span> <span class="st">"XVA"</span>,</span>
-<span>            select <span class="op">=</span> <span class="fu">.</span><span class="op">(</span>loss <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">pmax</a></span><span class="op">(</span><span class="va">pnl_stress</span> <span class="op">-</span> <span class="va">pnl_base</span>, <span class="fl">0</span><span class="op">)</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>            select <span class="op">=</span> <span class="fu">.</span><span class="op">(</span>loss <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/ifelse.html" class="external-link">ifelse</a></span><span class="op">(</span><span class="va">pnl_stress</span> <span class="op">&gt;</span> <span class="va">pnl_base</span>,</span>
+<span>                                         <span class="va">pnl_stress</span> <span class="op">-</span> <span class="va">pnl_base</span>, <span class="fl">0L</span><span class="op">)</span><span class="op">)</span><span class="op">)</span>,</span>
 <span>            by     <span class="op">=</span> <span class="va">desk</span><span class="op">]</span></span>
 <span><span class="op">}</span></span></code></pre></div>
 <div class="section level2">
@@ -86,7 +89,7 @@ tables, or neither. A tested claim is never reported as proven.</p>
 <code class="sourceCode R"><span><span class="fu">claim</span><span class="op">(</span><span class="va">loss_by_desk</span>, <span class="st">"loss is never negative"</span>, <span class="fu"><a href="https://rdrr.io/r/base/all.html" class="external-link">all</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">loss</span><span class="op">)</span> <span class="op">|</span> <span class="va">loss</span> <span class="op">&gt;=</span> <span class="fl">0</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu">claim</span><span class="op">(</span><span class="va">loss_by_desk</span>, <span class="st">"one row per desk"</span>, <span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/duplicated.html" class="external-link">anyDuplicated</a></span><span class="op">(</span><span class="va">desk</span><span class="op">)</span><span class="op">)</span></span>
 <span></span>
-<span><span class="fu">check</span><span class="op">(</span><span class="va">loss_by_desk</span>, schema <span class="op">=</span> <span class="fu"><a href="https://pedrobtz.github.io/zutable/reference/schema.html" class="external-link">schema</a></span><span class="op">(</span><span class="va">positions</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="fu">check</span><span class="op">(</span><span class="va">loss_by_desk</span>, schema <span class="op">=</span> <span class="va">positions</span><span class="op">)</span></span>
 <span><span class="co">#&gt; loss_by_desk</span></span>
 <span><span class="co">#&gt;   loss is never negative   proven</span></span>
 <span><span class="co">#&gt;   one row per desk         proven</span></span>
@@ -97,11 +100,84 @@ tables, or neither. A tested claim is never reported as proven.</p>
 </h2>
 <p>The toolchain is optional. <code>check()</code> needs
 <code>elan</code> and <code>lake</code> on the <code>PATH</code>.
-<code>lean_source()</code> doesn’t: it prints the Lean definition
-<code>check()</code> would compile, one model function per plan
-step.</p>
+<code><a href="../reference/lean_source.html">lean_source()</a></code> doesn’t: it prints the Lean definition
+<code>check()</code> would compile, one row structure per step’s result
+and one model function per plan step. <code>query</code> is the result
+the claims are about; <code>run</code> adds the checks that stop
+<code>zutable</code> with an error, here an <code>int32</code>
+difference out of range.</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu">lean_source</span><span class="op">(</span><span class="va">loss_by_desk</span>, <span class="fu"><a href="https://pedrobtz.github.io/zutable/reference/schema.html" class="external-link">schema</a></span><span class="op">(</span><span class="va">positions</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/lean_source.html">lean_source</a></span><span class="op">(</span><span class="va">loss_by_desk</span>, <span class="va">positions</span><span class="op">)</span></span>
+<span><span class="co">#&gt; -- Generated by zuproof from the zutable plan of `loss_by_desk`. Do not edit.</span></span>
+<span><span class="co">#&gt; import ZuProof</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; set_option linter.unusedVariables false</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; namespace loss_by_desk</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; /-- Node 1: a row of the input `positions`. -/</span></span>
+<span><span class="co">#&gt; structure Row1 where</span></span>
+<span><span class="co">#&gt;   mk ::</span></span>
+<span><span class="co">#&gt;   desk : Option String</span></span>
+<span><span class="co">#&gt;   pnl_base : Option Int</span></span>
+<span><span class="co">#&gt;   pnl_stress : Option Int</span></span>
+<span><span class="co">#&gt;   deriving Repr, BEq</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; instance : ZuProof.Row Row1 where</span></span>
+<span><span class="co">#&gt;   columns := [</span></span>
+<span><span class="co">#&gt;     { name := "desk", ty := .string, nullable := true },</span></span>
+<span><span class="co">#&gt;     { name := "pnl_base", ty := .int32, nullable := true },</span></span>
+<span><span class="co">#&gt;     { name := "pnl_stress", ty := .int32, nullable := true }]</span></span>
+<span><span class="co">#&gt;   cells r := [.string r.desk, .int32 r.pnl_base, .int32 r.pnl_stress]</span></span>
+<span><span class="co">#&gt;   ofCells</span></span>
+<span><span class="co">#&gt;     | [.string c1, .int32 c2, .int32 c3] =&gt; some (Row1.mk c1 c2 c3)</span></span>
+<span><span class="co">#&gt;     | _ =&gt; none</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; /-- Node 3: a row of a `select` with aggregates, one per group. -/</span></span>
+<span><span class="co">#&gt; structure Row3 where</span></span>
+<span><span class="co">#&gt;   mk ::</span></span>
+<span><span class="co">#&gt;   desk : Option String</span></span>
+<span><span class="co">#&gt;   loss : Option Float</span></span>
+<span><span class="co">#&gt;   deriving Repr, BEq</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; instance : ZuProof.Row Row3 where</span></span>
+<span><span class="co">#&gt;   columns := [</span></span>
+<span><span class="co">#&gt;     { name := "desk", ty := .string, nullable := true },</span></span>
+<span><span class="co">#&gt;     { name := "loss", ty := .float64, nullable := true }]</span></span>
+<span><span class="co">#&gt;   cells r := [.string r.desk, .float64 r.loss]</span></span>
+<span><span class="co">#&gt;   ofCells</span></span>
+<span><span class="co">#&gt;     | [.string c1, .float64 c2] =&gt; some (Row3.mk c1 c2)</span></span>
+<span><span class="co">#&gt;     | _ =&gt; none</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; /-- Node 2: `where`, the rows whose predicate is TRUE. -/</span></span>
+<span><span class="co">#&gt; @[zuproof] def step2 (t : ZuProof.Table Row1) : ZuProof.Table Row1 :=</span></span>
+<span><span class="co">#&gt;   ZuProof.filter (fun (r : Row1) =&gt; (ZuProof.Zt.ne r.desk (some "XVA" : Option String))) t</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; /-- Node 3: `select` with aggregates, `by`: one row per group. -/</span></span>
+<span><span class="co">#&gt; @[zuproof] def step3 (t : ZuProof.Table Row1) : ZuProof.Table Row3 :=</span></span>
+<span><span class="co">#&gt;   ZuProof.aggregate</span></span>
+<span><span class="co">#&gt;     (fun (r : Row1) =&gt; r.desk)</span></span>
+<span><span class="co">#&gt;     (fun (k : (Option String)) (grp : List Row1) =&gt; ({</span></span>
+<span><span class="co">#&gt;       desk := k,</span></span>
+<span><span class="co">#&gt;       loss := (ZuProof.Zt.sumInt32 (grp.map fun (r : Row1) =&gt; (ZuProof.Zt.ifelse (ZuProof.Zt.gt r.pnl_stress r.pnl_base) (ZuProof.Zt.sub r.pnl_stress r.pnl_base) (some 0 : Option Int))))</span></span>
+<span><span class="co">#&gt;     } : Row3))</span></span>
+<span><span class="co">#&gt;     t</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; /-- The query's exact result: its steps in order. -/</span></span>
+<span><span class="co">#&gt; def query (t1 : ZuProof.Table Row1) : ZuProof.Table Row3 :=</span></span>
+<span><span class="co">#&gt;   let t2 := step2 t1</span></span>
+<span><span class="co">#&gt;   let t3 := step3 t2</span></span>
+<span><span class="co">#&gt;   t3</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; /-- The query as zutable runs it: no result where a check of one of its</span></span>
+<span><span class="co">#&gt; steps fails, as zutable raises a value error there. -/</span></span>
+<span><span class="co">#&gt; def run (t1 : ZuProof.Table Row1) : Except ZuProof.Failure (ZuProof.Table Row3) := do</span></span>
+<span><span class="co">#&gt;   let t2 := step2 t1</span></span>
+<span><span class="co">#&gt;   let _ &lt;- ZuProof.guard (fun (r : Row1) =&gt; ZuProof.firstFail [ZuProof.Zt.int32Fail (ZuProof.Zt.sub r.pnl_stress r.pnl_base)]) t2</span></span>
+<span><span class="co">#&gt;   let t3 := step3 t2</span></span>
+<span><span class="co">#&gt;   pure t3</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; end loss_by_desk</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="two-queries-one-answer">Two queries, one answer<a class="anchor" aria-label="anchor" href="#two-queries-one-answer"></a>
@@ -112,7 +188,8 @@ that as a single theorem over every input.</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">loss_by_desk_v2</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">positions</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">positions</span><span class="op">[</span>where  <span class="op">=</span> <span class="op">!</span><span class="op">(</span><span class="va">desk</span> <span class="op">==</span> <span class="st">"XVA"</span><span class="op">)</span>,</span>
-<span>            select <span class="op">=</span> <span class="fu">.</span><span class="op">(</span>loss <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">pmax</a></span><span class="op">(</span><span class="va">pnl_stress</span> <span class="op">-</span> <span class="va">pnl_base</span>, <span class="fl">0</span><span class="op">)</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>            select <span class="op">=</span> <span class="fu">.</span><span class="op">(</span>loss <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/ifelse.html" class="external-link">ifelse</a></span><span class="op">(</span><span class="va">pnl_stress</span> <span class="op">&gt;</span> <span class="va">pnl_base</span>,</span>
+<span>                                         <span class="va">pnl_stress</span> <span class="op">-</span> <span class="va">pnl_base</span>, <span class="fl">0L</span><span class="op">)</span><span class="op">)</span><span class="op">)</span>,</span>
 <span>            by     <span class="op">=</span> <span class="va">desk</span><span class="op">]</span></span>
 <span><span class="op">}</span></span>
 <span></span>
@@ -135,7 +212,7 @@ the report lists it, so you can see what each proof depends on.</p>
 <span></span>
 <span><span class="fu">lean_as</span><span class="op">(</span><span class="va">loss</span>, <span class="st">"Risk.loss"</span>, type <span class="op">=</span> <span class="fu">float64</span><span class="op">(</span><span class="va">float64</span>, <span class="va">float64</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu">claim</span><span class="op">(</span><span class="va">loss_by_desk_r</span>, <span class="st">"loss is never negative"</span>, <span class="fu"><a href="https://rdrr.io/r/base/all.html" class="external-link">all</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">loss</span><span class="op">)</span> <span class="op">|</span> <span class="va">loss</span> <span class="op">&gt;=</span> <span class="fl">0</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="fu">check</span><span class="op">(</span><span class="va">loss_by_desk_r</span>, schema <span class="op">=</span> <span class="fu"><a href="https://pedrobtz.github.io/zutable/reference/schema.html" class="external-link">schema</a></span><span class="op">(</span><span class="va">positions</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="fu">check</span><span class="op">(</span><span class="va">loss_by_desk_r</span>, schema <span class="op">=</span> <span class="va">positions</span><span class="op">)</span></span>
 <span><span class="co">#&gt; loss_by_desk_r</span></span>
 <span><span class="co">#&gt;   loss is never negative   proven</span></span>
 <span><span class="co">#&gt;   axioms: Risk.loss_eq (tested on 10000 inputs)</span></span></code></pre></div>

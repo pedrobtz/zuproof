@@ -34,7 +34,9 @@
 
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.0.0.9000" id="zuproof-0009000">zuproof 0.0.0.9000<a class="anchor" aria-label="anchor" href="#zuproof-0009000"></a></h2>
-<ul><li>Package skeleton: the identity, the <code>zutable</code> dependency and the CI wiring. Nothing is exported yet.</li>
+<ul><li>Package skeleton: the identity, the <code>zutable</code> dependency and the CI wiring.</li>
+<li>
+<code><a href="../reference/lean_source.html">lean_source()</a></code> translates a <code>zutable</code> query into Lean 4, from the plan <code><a href="https://pedrobtz.github.io/zutable/reference/zt_plan.html" class="external-link">zutable::zt_plan()</a></code> builds from the input’s schema: one row structure per step’s result, one function of zuproof’s Lean model per <code>where</code>, <code>select</code> and aggregating <code>select</code> (with <code>by</code> and <code>having</code>), and one definition per vocabulary call. It needs no Lean toolchain. Steps and expressions the model does not have yet are refused with a <code>zuproof_unsupported_error</code> naming them (#5).</li>
 </ul></div>
   </main></div>
 
