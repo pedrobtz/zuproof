@@ -3,7 +3,7 @@ pkgdown: 2.2.1
 pkgdown_sha: ~
 articles:
   zuproof: zuproof.html
-last_built: 2026-12-11T12:30Z
+last_built: 2026-12-11T13:14Z
 urls:
   reference: https://pedrobtz.github.io/zuproof/reference
   article: https://pedrobtz.github.io/zuproof/articles

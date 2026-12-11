@@ -72,8 +72,9 @@ and
 tiers: a claim proven by hand in `Proofs/<query>.lean` of
 `check(lean = )`’s directory, checked against the statement as generated
 now and reported `broken` when it no longer proves it (D27); the Get
-started vignette runs every chunk that needs no toolchain. The roadmap
-in `.agents/roadmap.md` takes it to v0.1.0.
+started vignette runs every chunk that needs no toolchain. Stage 8
+completes `.agents/assurance.md`. The roadmap in `.agents/roadmap.md`
+takes it to v0.1.0.
 
 ## Versions and dependents
 
@@ -476,6 +477,18 @@ change that makes the claim false; the user’s directory byte-identical
 throughout. Helpers: `risk_schema()`, `risk_query()`, `local_proofs()`
 and `proof_file()` (`helper-proofs.R`); the hand proof is
 `fixtures/proofs/Proofs/loss_by_desk.lean`.
+
+Stage 8 audits `.agents/assurance.md` against the tests and adds what
+the audit and the coverage report found unreached: `test-manual.R` (the
+Rd sources hold nothing beyond Latin-1, which the PDF manual cannot set,
+\#29), the `int32` straddle on `date - date` and `round(x, -1)`, a
+`having` with its own check and a level-1 `r()` node with a check in an
+aggregate’s argument run in Lean, tier 2 in R under assumptions, the
+differential test’s edges, a primitive under
+[`lean_as()`](https://pedrobtz.github.io/zuproof/reference/lean_as.md),
+and more of the table reader’s refusals. Coverage with the Lean tests
+needs the source’s `tests/testthat` (they skip from an installed copy):
+`covr::package_coverage(type = "none", code = 'testthat::test_dir("<root>/tests/testthat", package = "zuproof", load_package = "installed")')`.
 
 ## Continuous integration
 

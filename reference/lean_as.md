@@ -85,8 +85,8 @@ read an `r()` node `r(g(a1, a2), type)` in one of three ways (design
 
 It takes one `Option` per argument and gives an `Option` (`none` is
 `NA`), of the Lean types of zuproof's model: `Int` for `int32`,
-`String`, `Bool`, `ZuProof.Date`, and for `float64` a type `φ` the
-definition is generic over, as `{φ : Type} [ZuProof.F64 φ]`:
+`String`, `Bool`, `ZuProof.Date`, and for `float64` a type `phi` the
+definition is generic over, as `{phi : Type} [ZuProof.F64 phi]`:
 [`check()`](https://pedrobtz.github.io/zuproof/reference/check.md) uses
 it at `Float`, what R computes, and at `Rat`, the exact reading its
 proofs of `float64` values use.
