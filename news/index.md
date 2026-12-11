@@ -22,9 +22,17 @@ checks the properties you claim about its result there.
   with a `zuproof_unsupported_error`, and so is a query named after a
   namespace Lean already has (`Id`, `StateT`, `Task`, …), which would
   not compile.
+- Where `zutable` follows the platform, the model leaves the value
+  unknown, so a proof holds on every platform:
+  [`sum()`](https://rdrr.io/r/base/sum.html) and
+  [`mean()`](https://rdrr.io/r/base/mean.html) of numbers, which R adds
+  in `long double` where it has one, and `upper()` and `lower()` of
+  characters beyond ASCII, which follow the locale.
 - `r()` nodes, which call R code, are by default an axiom, a function of
-  the columns they read. A function whose body is one expression of
-  `zutable`’s vocabulary is translated as that expression, and
+  the columns they read: each call its own, and inside an aggregate a
+  function of the group’s key too, so two calls of the same code need
+  not agree. A function whose body is one expression of `zutable`’s
+  vocabulary is translated as that expression, and
   `lean_as(f, "Risk.loss", type = ...)` says that an R function computes
   a definition in your own Lean modules. Either translation is tested
   against R on 10000 inputs, edge cases first, before any proof; a
@@ -48,6 +56,12 @@ checks the properties you claim about its result there.
   is for a query of one input table, and refuses one of several when
   called, with a `zuproof_unsupported_error`. Other forms are refused
   with a `zuproof_claim_error`.
+- A bare name in a claim is a column of the result (of the input, in
+  [`assume()`](https://pedrobtz.github.io/zuproof/reference/claim.md)),
+  and any other is refused with a `zuproof_claim_error`. A variable of
+  your session is written `..x`, as in `zutable`:
+  [`claim()`](https://pedrobtz.github.io/zuproof/reference/claim.md)
+  reads it when called, and the report prints its value.
 - `same(q1, q2)` claims that `q2` gives a result wherever `q1` does,
   with the same rows in the same order, compared as
   [`identical()`](https://rdrr.io/r/base/identical.html) compares them;
@@ -70,7 +84,13 @@ checks the properties you claim about its result there.
   [`sqrt()`](https://rdrr.io/r/base/MathFun.html),
   [`exp()`](https://rdrr.io/r/base/Log.html),
   [`log()`](https://rdrr.io/r/base/Log.html) or `^` is tested instead,
-  on tables with `NaN`, both infinities and `-0`.
+  on tables with `NaN`, both infinities and `-0`. A claim proven on the
+  exact rationals is tested too: when `zutable` confirms a
+  counterexample, it is `false`, “proven on the exact reading only”.
+- A query that calls [`sum()`](https://rdrr.io/r/base/sum.html) or
+  [`mean()`](https://rdrr.io/r/base/mean.html) of numbers, or R code
+  through an `r()` axiom, is tested in `zutable` on the random tables,
+  not in Lean.
 - A claim can be proven by hand: `check(lean = )` reads the theorem
   `Proof.«description»` from `Proofs/<q>.lean` in your directory,
   writing nothing there. A proof Lean no longer accepts, because the

@@ -112,9 +112,10 @@ a comment in the file says why.</p>
 <code><a href="lean_as.html">lean_as()</a></code> translates is its Lean definition (the file then needs the
 modules that define it, which <code><a href="check.html">check()</a></code> imports); a function whose body
 is one expression of <code>zutable</code>'s vocabulary is that expression; any
-other is an <code>axiom</code>, a function of the whole columns the node reads,
-and the namespace is <code>noncomputable</code>. Names are looked up in the
-query's environment.</p>
+other is an <code>axiom</code>, a function of the whole columns the node reads
+(and of the group's key, inside an aggregate), one per call, and the
+namespace is <code>noncomputable</code>. Names are looked up in the query's
+environment.</p>
     </div>
     <div class="section level2">
     <h2 id="what-is-translated">What is translated<a class="anchor" aria-label="anchor" href="#what-is-translated"></a></h2>
@@ -139,6 +140,11 @@ constant that is not ASCII, which <code>zutable</code> maps as the platform does
 A plan of a version zuproof does not know is refused with class
 <code>zuproof_plan_error</code>. Errors in the query itself are <code>zutable</code>'s own,
 raised by <code><a href="https://pedrobtz.github.io/zutable/reference/zt_plan.html" class="external-link">zutable::zt_plan()</a></code>.</p>
+<p>Where <code>zutable</code> follows the platform, the Lean source leaves the value
+unknown to a proof, as an <code>opaque</code> function whose code is one way to
+compute it: <code><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum()</a></code> and <code><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean()</a></code> of numbers, which R adds in
+<code>long double</code> where it has one, and <code>upper()</code> and <code>lower()</code> of a
+character beyond ASCII, which follow the locale.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

@@ -82,11 +82,25 @@ An assumption is about the input of a query of one input table:
 of two tables, is refused with an error of class
 `zuproof_unsupported_error`.
 
+## Names
+
+A bare name in a claim is a column of the result (for `assume()`, of the
+input). A variable of your session is written `..x`, as in `zutable`:
+`claim()` and `assume()` read `x` once, when they are called, in the
+environment they are called from, and
+[`check()`](https://pedrobtz.github.io/zuproof/reference/check.md)'s
+report prints its value under the claim. So a claim means the same in
+every session, and a misspelled column is an error rather than a
+variable. `Inf` and `NaN` are the numbers.
+
 Refused, with an error of class `zuproof_claim_error`: any other form,
 an aggregate ([`sum()`](https://rdrr.io/r/base/sum.html), `count()`,
-...) inside an argument, and
+...) inside an argument,
 [`anyDuplicated()`](https://rdrr.io/r/base/duplicated.html) with a
-second argument, for which `all_unique()` is the form.
+second argument, for which `all_unique()` is the form, a bare name that
+is not a column (when
+[`check()`](https://pedrobtz.github.io/zuproof/reference/check.md) types
+the claim), and `..x` where there is no variable `x`.
 
 ## See also
 
@@ -103,4 +117,7 @@ by_desk <- function(positions) {
 claim(by_desk, "one row per desk", !anyDuplicated(desk))
 claim(by_desk, "every desk has a position", all(n >= 1L))
 assume(by_desk, all(!is.na(desk)))
+# A variable of the session, read now.
+lo <- 0L
+claim(by_desk, "totals above the floor", all(total > ..lo))
 ```

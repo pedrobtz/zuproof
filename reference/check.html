@@ -99,7 +99,11 @@ their status: a list of <code>query</code>, the query's name; <code>status</code
 claim's status named by its description; <code>claims</code>, per claim its
 <code>description</code>, <code>claim</code>, <code>status</code>, the Lean <code>statement</code>; for a proven
 claim its <code>reading</code> (<code>"float"</code> or <code>"exact"</code>) and <code>axioms</code>, the axioms
-the proof rests on as Lean's <code>#print axioms</code> lists them; for a claim
+the proof rests on as Lean's <code>#print axioms</code> lists them, and for one
+proven on the exact reading <code>tier2</code>, what the random tables found
+(with <code>counterexample</code> and <code>replay</code> where they found one, then <code>false</code>
+when <code>zutable</code> confirms it); for a claim that reads variables of the
+session as <code>..x</code>, <code>values</code>, theirs when <code><a href="claim.html">claim()</a></code> was called; for a claim
 with no exact reading, <code>refused</code>, the condition saying why; for a
 claim with a proof by hand, <code>hand</code>: its <code>status</code> (<code>"proven"</code> or
 <code>"broken"</code>), <code>theorem</code>, <code>file</code>, and for a broken one its <code>reason</code>
@@ -113,10 +117,12 @@ test was stopped at the time limit, <code>stopped</code>, <code>"hand"</code>, <
 query of several inputs) and <code>replay</code>: <code>violated</code>, whether <code>zutable</code>'s
 result on it violates the claim, and <code>error</code>, the message of the error
 <code>zutable</code> raised instead of a result, if any (for <code><a href="same.html">same()</a></code>, also
-<code>raised</code>, the query it raised in); for a claim tested in <code>zutable</code>,
-<code>note</code>, and <code>r_error</code>, the first error R code raised on a random
-table, of class <code>zuproof_r_error</code>, with the condition as its <code>parent</code>
-and the table as its <code>input</code>; <code>assumptions</code>; <code>seed</code>; <code>tests</code>; <code>timeout</code>; <code>translations</code>, per
+<code>raised</code>, the query it raised in); <code>note</code>, how the claim was tested
+(in <code>zutable</code>) or proven ("proven on the exact reading only"); for a
+claim tested in <code>zutable</code>, <code>r_error</code>, the first error R code raised on
+a random table, of class <code>zuproof_r_error</code>, with the condition as its
+<code>parent</code> and the table as its <code>input</code>; <code>assumptions</code>; <code>seed</code>; <code>tests</code>;
+<code>timeout</code>; <code>translations</code>, per
 <code>r()</code> node its <code>text</code>, <code>level</code> (1, not modelled; 2, <code><a href="lean_as.html">lean_as()</a></code>; 3,
 its body), <code>definition</code> and <code>inputs</code>, the number its differential test
 ran; <code>glosses</code>, what the axioms of the <code>r()</code> nodes mean, by name;
@@ -228,10 +234,20 @@ at <code>float64</code> values (one row per key) is proven there with no axiom.
 Then on the query's exact reading, the same formula over exact
 rationals, its <code>float64</code> inputs read through the axiom
 <code>ZuProof.float64_exact</code>, which the report lists. Such a proof covers the
-formula, not rounding, <code>NaN</code> or the infinities, which the random tables
-test. The exact reading has no <code><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">sqrt()</a></code>, <code><a href="https://rdrr.io/r/base/Log.html" class="external-link">exp()</a></code>, <code><a href="https://rdrr.io/r/base/Log.html" class="external-link">log()</a></code> or <code>^</code>, nor a
+formula, not rounding, <code>NaN</code> or the infinities, so the claim is tested
+on random tables too: where they find a counterexample that <code>zutable</code>
+confirms, the claim is <strong>false</strong>, noted "proven on the exact reading
+only", and otherwise it stays proven, with what the tables found. The
+exact reading has no <code><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">sqrt()</a></code>, <code><a href="https://rdrr.io/r/base/Log.html" class="external-link">exp()</a></code>, <code><a href="https://rdrr.io/r/base/Log.html" class="external-link">log()</a></code> or <code>^</code>, nor a
 constant that is not finite: a claim that needs one is not proven, the
 report says why, and it is tested.</p>
+<p><code><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum()</a></code> and <code><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean()</a></code> of numbers are what R computes, which adds in
+<code>long double</code> where the platform has one: on <code>Float</code> the model leaves
+their values unknown, so a proof holds however they are added, and a
+claim about the values themselves is proven on the exact reading, if at
+all. A query that calls them is tested in <code>zutable</code> itself, on random
+tables drawn as Plausible draws them, noted "tested in zutable; R's
+sum() and mean() not modelled".</p>
     </div>
     <div class="section level2">
     <h2 id="random-tables">Random tables<a class="anchor" aria-label="anchor" href="#random-tables"></a></h2>
@@ -255,11 +271,13 @@ node (a <code><a href="lean_as.html">lean_as()</a></code> definition, or a body 
 tested on 10000 inputs before any proof, and a difference stops
 <code>check()</code> with an error of class <code>zuproof_translation_error</code>; the report
 lists the node's axiom beside each proof that uses it. A node that is
-not translated is an axiom of its whole columns: a claim that does not
-depend on its values can still be proven, and the others are tested in
-<code>zutable</code> itself, on random tables drawn as Plausible draws them, since
-Lean cannot run an axiom. Such a claim is never proven by a test, and
-the report notes "tested in zutable; r() not modelled".</p>
+not translated is an axiom of its whole columns, one per call, and
+inside an aggregate a function of the group's key too: two calls of the
+same R code need not agree. A claim that does not depend on its values
+can still be proven, and the others are tested in <code>zutable</code> itself, on
+random tables drawn as Plausible draws them, since Lean cannot run an
+axiom. Such a claim is never proven by a test, and the report notes
+"tested in zutable; r() not modelled".</p>
 <p>Where an <code>r()</code> node's R code raises an error, or returns a column of
 the wrong length, <code>zutable</code> gives no result, and the input counts as one
 on which <code>zutable</code> raises a value error: no claim fails on it. The

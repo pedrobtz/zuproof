@@ -108,10 +108,23 @@ input table of the schema <code><a href="check.html">check()</a></code> is given
 <p>An assumption is about the input of a query of one input table:
 <code>assume()</code> on a query of several, such as a <code><a href="https://pedrobtz.github.io/zutable/reference/join.html" class="external-link">zutable::join()</a></code> of two
 tables, is refused with an error of class <code>zuproof_unsupported_error</code>.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="names">Names<a class="anchor" aria-label="anchor" href="#names"></a></h2>
+
+
+<p>A bare name in a claim is a column of the result (for <code>assume()</code>, of the
+input). A variable of your session is written <code>..x</code>, as in <code>zutable</code>:
+<code>claim()</code> and <code>assume()</code> read <code>x</code> once, when they are called, in the
+environment they are called from, and <code><a href="check.html">check()</a></code>'s report prints its
+value under the claim. So a claim means the same in every session, and a
+misspelled column is an error rather than a variable. <code>Inf</code> and <code>NaN</code> are
+the numbers.</p>
 <p>Refused, with an error of class <code>zuproof_claim_error</code>: any other form,
-an aggregate (<code><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum()</a></code>, <code>count()</code>, ...) inside an argument, and
+an aggregate (<code><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum()</a></code>, <code>count()</code>, ...) inside an argument,
 <code><a href="https://rdrr.io/r/base/duplicated.html" class="external-link">anyDuplicated()</a></code> with a second argument, for which <code>all_unique()</code> is
-the form.</p>
+the form, a bare name that is not a column (when <code><a href="check.html">check()</a></code> types the
+claim), and <code>..x</code> where there is no variable <code>x</code>.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
@@ -127,6 +140,9 @@ the form.</p>
 <span class="r-in"><span><span class="fu">claim</span><span class="op">(</span><span class="va">by_desk</span>, <span class="st">"one row per desk"</span>, <span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/duplicated.html" class="external-link">anyDuplicated</a></span><span class="op">(</span><span class="va">desk</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu">claim</span><span class="op">(</span><span class="va">by_desk</span>, <span class="st">"every desk has a position"</span>, <span class="fu"><a href="https://rdrr.io/r/base/all.html" class="external-link">all</a></span><span class="op">(</span><span class="va">n</span> <span class="op">&gt;=</span> <span class="fl">1L</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu">assume</span><span class="op">(</span><span class="va">by_desk</span>, <span class="fu"><a href="https://rdrr.io/r/base/all.html" class="external-link">all</a></span><span class="op">(</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">desk</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="co"># A variable of the session, read now.</span></span></span>
+<span class="r-in"><span><span class="va">lo</span> <span class="op">&lt;-</span> <span class="fl">0L</span></span></span>
+<span class="r-in"><span><span class="fu">claim</span><span class="op">(</span><span class="va">by_desk</span>, <span class="st">"totals above the floor"</span>, <span class="fu"><a href="https://rdrr.io/r/base/all.html" class="external-link">all</a></span><span class="op">(</span><span class="va">total</span> <span class="op">&gt;</span> <span class="va">..lo</span><span class="op">)</span><span class="op">)</span></span></span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

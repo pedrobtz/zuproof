@@ -102,10 +102,11 @@ differs and both outputs.</p>
 <p><code><a href="check.html">check()</a></code> and <code><a href="lean_source.html">lean_source()</a></code> read an <code>r()</code> node <code>r(g(a1, a2), type)</code>
 in one of three ways (design §5.6):</p><ol><li><p><strong>Opaque.</strong> By default, the node is an axiom: a function of the
 whole columns it names, of the step's input or, inside an aggregate,
-of the group's rows, as <code>zutable</code> evaluates it. A claim that does not
-depend on its values (one row per key) can still be proven. Claims
-are tested in <code>zutable</code> itself, on random tables, since Lean cannot
-evaluate an axiom.</p></li>
+of the group's rows and key, as <code>zutable</code> evaluates it. Each call is
+its own axiom, so two calls of the same R code need not agree. A
+claim that does not depend on its values (one row per key) can still
+be proven. Claims are tested in <code>zutable</code> itself, on random tables,
+since Lean cannot evaluate an axiom.</p></li>
 <li><p><strong>Translated.</strong> <code>g</code> is the function <code>lean_as()</code> was given, by name,
 and each argument is a column of the type the signature says: the
 node is the Lean definition, row by row.</p></li>

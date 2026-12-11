@@ -98,9 +98,10 @@ tables, or false, with the input that shows it.</p>
 <span><span class="co">#&gt; loss_by_desk</span></span>
 <span><span class="co">#&gt;   loss is never negative   proven</span></span>
 <span><span class="co">#&gt;     axioms: ZuProof.float64_exact (float64 read as exact rationals: no rounding, NaN or infinities)</span></span>
+<span><span class="co">#&gt;     tested in zutable; R's sum() and mean() not modelled: no counterexample in 100 random tables</span></span>
 <span><span class="co">#&gt;   one row per desk         proven</span></span>
 <span><span class="co">#&gt;     axioms: none beyond Lean's own</span></span>
-<span><span class="co">#&gt;   some desk is reported    false</span></span>
+<span><span class="co">#&gt;   some desk is reported    false, tested in zutable; R's sum() and mean() not modelled</span></span>
 <span><span class="co">#&gt;     counterexample:</span></span>
 <span><span class="co">#&gt;       no rows (columns desk, pnl_base, pnl_stress)</span></span></code></pre></div>
 <p>The third claim fails on an empty table. <code><a href="../reference/check.html">check()</a></code> runs
@@ -114,8 +115,13 @@ takes it as a hypothesis.</p>
 of <code>float64</code> values, such as the first, is proven on the
 exact formula, over rationals, and the axiom that reads a
 <code>float64</code> that way is listed: rounding, <code>NaN</code> and
-the infinities are left to the random tables. A property that does not
-look at the values, such as one row per desk, needs no such axiom.</p>
+the infinities are left to the random tables, which still run, and a
+counterexample there makes the claim false. A property that does not
+look at the values, such as one row per desk, needs no such axiom. R
+adds a <code><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum()</a></code> in its own way, <code>long double</code> where
+the platform has one, so Lean leaves its value unknown, and the random
+tables of a query with one run through <code>zutable</code> itself, as
+the report notes.</p>
 <p><code><a href="../reference/check.html">check()</a></code> needs a Lean toolchain. It finds one installed
 with elan, or <code><a href="../reference/install_elan.html">install_elan()</a></code> installs one into zuproof’s
 own cache directory, and <code><a href="../reference/install_elan.html">uninstall_elan()</a></code> removes it.</p>
@@ -265,7 +271,7 @@ reports it as tested.</p>
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/check.html">check</a></span><span class="op">(</span><span class="va">loss_by_desk</span>, schema <span class="op">=</span> <span class="va">positions</span><span class="op">)</span></span>
 <span><span class="co">#&gt; loss_by_desk</span></span>
 <span><span class="co">#&gt;   ... the claims above, then</span></span>
-<span><span class="co">#&gt;   no desk is NA            tested: no counterexample in 100 random tables</span></span></code></pre></div>
+<span><span class="co">#&gt;   no desk is NA            tested in zutable; R's sum() and mean() not modelled: no counterexample in 100 random tables</span></span></code></pre></div>
 <p>You, or a colleague who writes Lean, can prove it by hand.
 <code><a href="../reference/check.html">check()</a></code> states each claim in Lean as
 <code>Claim.«description»</code>, in a namespace named after the query,
@@ -309,7 +315,7 @@ claim instead. Here the <code>where</code> gained a second condition,
 <span><span class="co">#&gt;       error: Proofs/loss_by_desk.lean:23:9: unsolved goals</span></span>
 <span><span class="co">#&gt;       case none</span></span>
 <span><span class="co">#&gt;       ...</span></span>
-<span><span class="co">#&gt;     tested: no counterexample in 100 random tables</span></span></code></pre></div>
+<span><span class="co">#&gt;     tested in zutable; R's sum() and mean() not modelled: no counterexample in 100 random tables</span></span></code></pre></div>
 <p>A proof that still goes through after the query changed proves the
 new statement, and the claim stays proven. A proof that uses
 <code>sorry</code> is reported too, as proven with <code>sorryAx</code>
@@ -371,12 +377,13 @@ report lists it, so you can see what each proof depends on.</p>
 <span><span class="co">#&gt; loss_by_desk_r</span></span>
 <span><span class="co">#&gt;   loss is never negative   proven</span></span>
 <span><span class="co">#&gt;     axioms: loss_by_desk_r.R.loss_eq (R's loss is Risk.loss, tested on 10000 inputs), ...</span></span>
+<span><span class="co">#&gt;     tested in zutable; R's sum() and mean() not modelled: no counterexample in 100 random tables</span></span>
 <span><span class="co">#&gt;   r() nodes:</span></span>
 <span><span class="co">#&gt;     r(loss(pnl_base, pnl_stress), float64): lean_as(), Risk.loss, the same on 10000 inputs</span></span></code></pre></div>
 <p>Without <code><a href="../reference/lean_as.html">lean_as()</a></code>, an <code>r()</code> node is an axiom
-about its whole columns: a claim that does not look at its values, such
-as one row per desk, is still proven, and the others are tested in
-<code>zutable</code> on random tables.</p>
+about its whole columns, one per call: a claim that does not look at its
+values, such as one row per desk, is still proven, and the others are
+tested in <code>zutable</code> on random tables.</p>
 </div>
 <div class="section level2">
 <h2 id="where-next">Where next<a class="anchor" aria-label="anchor" href="#where-next"></a>

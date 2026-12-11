@@ -87,8 +87,9 @@ define it, which
 [`check()`](https://pedrobtz.github.io/zuproof/reference/check.md)
 imports); a function whose body is one expression of `zutable`'s
 vocabulary is that expression; any other is an `axiom`, a function of
-the whole columns the node reads, and the namespace is `noncomputable`.
-Names are looked up in the query's environment.
+the whole columns the node reads (and of the group's key, inside an
+aggregate), one per call, and the namespace is `noncomputable`. Names
+are looked up in the query's environment.
 
 ## What is translated
 
@@ -113,6 +114,13 @@ does. A plan of a version zuproof does not know is refused with class
 `zuproof_plan_error`. Errors in the query itself are `zutable`'s own,
 raised by
 [`zutable::zt_plan()`](https://pedrobtz.github.io/zutable/reference/zt_plan.html).
+
+Where `zutable` follows the platform, the Lean source leaves the value
+unknown to a proof, as an `opaque` function whose code is one way to
+compute it: [`sum()`](https://rdrr.io/r/base/sum.html) and
+[`mean()`](https://rdrr.io/r/base/mean.html) of numbers, which R adds in
+`long double` where it has one, and `upper()` and `lower()` of a
+character beyond ASCII, which follow the locale.
 
 ## See also
 

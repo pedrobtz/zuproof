@@ -64,25 +64,33 @@ status: a list of `query`, the query's name; `status`, each claim's
 status named by its description; `claims`, per claim its `description`,
 `claim`, `status`, the Lean `statement`; for a proven claim its
 `reading` (`"float"` or `"exact"`) and `axioms`, the axioms the proof
-rests on as Lean's `#print axioms` lists them; for a claim with no exact
-reading, `refused`, the condition saying why; for a claim with a proof
-by hand, `hand`: its `status` (`"proven"` or `"broken"`), `theorem`,
-`file`, and for a broken one its `reason` (`"build"`, the file does not
-build; `"type"`, the theorem is not the claim's statement; `"check"`,
-Lean does not accept it as a proof of it; `"stopped"`, at the time
-limit) and Lean's `output`, and `tier2`, what the random tables found;
-for a claim whose proof by hand, proof or test was stopped at the time
-limit, `stopped`, `"hand"`, `"proof"`, `"test"` or several; and for a
-false claim its `counterexample` (a data frame, or a list of them named
-by input for a query of several inputs) and `replay`: `violated`,
-whether `zutable`'s result on it violates the claim, and `error`, the
-message of the error `zutable` raised instead of a result, if any (for
+rests on as Lean's `#print axioms` lists them, and for one proven on the
+exact reading `tier2`, what the random tables found (with
+`counterexample` and `replay` where they found one, then `false` when
+`zutable` confirms it); for a claim that reads variables of the session
+as `..x`, `values`, theirs when
+[`claim()`](https://pedrobtz.github.io/zuproof/reference/claim.md) was
+called; for a claim with no exact reading, `refused`, the condition
+saying why; for a claim with a proof by hand, `hand`: its `status`
+(`"proven"` or `"broken"`), `theorem`, `file`, and for a broken one its
+`reason` (`"build"`, the file does not build; `"type"`, the theorem is
+not the claim's statement; `"check"`, Lean does not accept it as a proof
+of it; `"stopped"`, at the time limit) and Lean's `output`, and `tier2`,
+what the random tables found; for a claim whose proof by hand, proof or
+test was stopped at the time limit, `stopped`, `"hand"`, `"proof"`,
+`"test"` or several; and for a false claim its `counterexample` (a data
+frame, or a list of them named by input for a query of several inputs)
+and `replay`: `violated`, whether `zutable`'s result on it violates the
+claim, and `error`, the message of the error `zutable` raised instead of
+a result, if any (for
 [`same()`](https://pedrobtz.github.io/zuproof/reference/same.md), also
-`raised`, the query it raised in); for a claim tested in `zutable`,
-`note`, and `r_error`, the first error R code raised on a random table,
-of class `zuproof_r_error`, with the condition as its `parent` and the
-table as its `input`; `assumptions`; `seed`; `tests`; `timeout`;
-`translations`, per `r()` node its `text`, `level` (1, not modelled; 2,
+`raised`, the query it raised in); `note`, how the claim was tested (in
+`zutable`) or proven ("proven on the exact reading only"); for a claim
+tested in `zutable`, `r_error`, the first error R code raised on a
+random table, of class `zuproof_r_error`, with the condition as its
+`parent` and the table as its `input`; `assumptions`; `seed`; `tests`;
+`timeout`; `translations`, per `r()` node its `text`, `level` (1, not
+modelled; 2,
 [`lean_as()`](https://pedrobtz.github.io/zuproof/reference/lean_as.md);
 3, its body), `definition` and `inputs`, the number its differential
 test ran; `glosses`, what the axioms of the `r()` nodes mean, by name;
@@ -202,13 +210,24 @@ at `float64` values (one row per key) is proven there with no axiom.
 Then on the query's exact reading, the same formula over exact
 rationals, its `float64` inputs read through the axiom
 `ZuProof.float64_exact`, which the report lists. Such a proof covers the
-formula, not rounding, `NaN` or the infinities, which the random tables
-test. The exact reading has no
-[`sqrt()`](https://rdrr.io/r/base/MathFun.html),
+formula, not rounding, `NaN` or the infinities, so the claim is tested
+on random tables too: where they find a counterexample that `zutable`
+confirms, the claim is **false**, noted "proven on the exact reading
+only", and otherwise it stays proven, with what the tables found. The
+exact reading has no [`sqrt()`](https://rdrr.io/r/base/MathFun.html),
 [`exp()`](https://rdrr.io/r/base/Log.html),
 [`log()`](https://rdrr.io/r/base/Log.html) or `^`, nor a constant that
 is not finite: a claim that needs one is not proven, the report says
 why, and it is tested.
+
+[`sum()`](https://rdrr.io/r/base/sum.html) and
+[`mean()`](https://rdrr.io/r/base/mean.html) of numbers are what R
+computes, which adds in `long double` where the platform has one: on
+`Float` the model leaves their values unknown, so a proof holds however
+they are added, and a claim about the values themselves is proven on the
+exact reading, if at all. A query that calls them is tested in `zutable`
+itself, on random tables drawn as Plausible draws them, noted "tested in
+zutable; R's sum() and mean() not modelled".
 
 ## Random tables
 
@@ -231,11 +250,13 @@ definition, or a body of `zutable`'s vocabulary) is tested on 10000
 inputs before any proof, and a difference stops `check()` with an error
 of class `zuproof_translation_error`; the report lists the node's axiom
 beside each proof that uses it. A node that is not translated is an
-axiom of its whole columns: a claim that does not depend on its values
-can still be proven, and the others are tested in `zutable` itself, on
-random tables drawn as Plausible draws them, since Lean cannot run an
-axiom. Such a claim is never proven by a test, and the report notes
-"tested in zutable; r() not modelled".
+axiom of its whole columns, one per call, and inside an aggregate a
+function of the group's key too: two calls of the same R code need not
+agree. A claim that does not depend on its values can still be proven,
+and the others are tested in `zutable` itself, on random tables drawn as
+Plausible draws them, since Lean cannot run an axiom. Such a claim is
+never proven by a test, and the report notes "tested in zutable; r() not
+modelled".
 
 Where an `r()` node's R code raises an error, or returns a column of the
 wrong length, `zutable` gives no result, and the input counts as one on
