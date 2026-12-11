@@ -160,7 +160,7 @@ Claims and checking (design §5.4 to §5.8), Stage 4:
   reads the `#zuproof` lines `ZuProof.Sample.report` prints, replays a
   counterexample through `zutable` (`check_replay()`), and returns a
   `zuproof_report` (statuses `proven`, `tested`, `false`, `unknown`; no
-  axioms until Stage 5).
+  axioms until Stage 5a).
 - `R/rsource.R`: reads the tables Lean prints as R source, accepting
   only what `ZuProof.RSource` writes.
 - `R/toolchain.R`: the lookup (`lean_toolchain()`), `lake_run()`
@@ -203,7 +203,7 @@ Plausible `v4.36.0` (D13):
   Lean skip without a toolchain.
 - The report never shows a tested claim as proven, and its axiom list
   comes from Lean’s `#print axioms`, not from `zuproof`’s own
-  bookkeeping (§5.5, §5.7). Until Stage 5 it lists no axioms at all.
+  bookkeeping (§5.5, §5.7). Until Stage 5a it lists no axioms at all.
 - Nothing installs from
   [`check()`](https://pedrobtz.github.io/zuproof/reference/check.md),
   tests or examples (D14). Tests that look for a toolchain isolate
