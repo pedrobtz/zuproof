@@ -181,10 +181,12 @@ with an error of class `zuproof_toolchain_error`;
 [`lean_source()`](https://pedrobtz.github.io/zuproof/reference/lean_source.md)
 needs none.
 
-The option `zuproof.lean_path` (or the environment variable
-`ZUPROOF_LEAN_PATH`), the `lean` directory of a copy of zuproof's
-repository, makes the project use that copy of `ZuProof` rather than the
-one zuproof's release pins.
+The first `check()` fetches `ZuProof`, zuproof's Lean model, from
+zuproof's GitHub repository, at the commit this version of zuproof pins,
+and with it Plausible, so it needs the network once. The option
+`zuproof.lean_path` (or the environment variable `ZUPROOF_LEAN_PATH`),
+the `lean` directory of a copy of zuproof's repository, makes the
+project use that copy of `ZuProof` instead.
 
 ## float64
 

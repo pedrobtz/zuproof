@@ -11,7 +11,7 @@ reports how far each one got:"></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">zuproof</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.0.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -206,10 +206,12 @@ of the model and Plausible, has none.</p>
 <p>It needs a Lean toolchain: see <code><a href="install_elan.html">install_elan()</a></code> for where it looks, and
 for how to install one. Without one it stops with an error of class
 <code>zuproof_toolchain_error</code>; <code><a href="lean_source.html">lean_source()</a></code> needs none.</p>
-<p>The option <code>zuproof.lean_path</code> (or the environment variable
-<code>ZUPROOF_LEAN_PATH</code>), the <code>lean</code> directory of a copy of zuproof's
-repository, makes the project use that copy of <code>ZuProof</code> rather than
-the one zuproof's release pins.</p>
+<p>The first <code>check()</code> fetches <code>ZuProof</code>, zuproof's Lean model, from
+zuproof's GitHub repository, at the commit this version of zuproof pins,
+and with it Plausible, so it needs the network once. The option
+<code>zuproof.lean_path</code> (or the environment variable <code>ZUPROOF_LEAN_PATH</code>),
+the <code>lean</code> directory of a copy of zuproof's repository, makes the project
+use that copy of <code>ZuProof</code> instead.</p>
     </div>
     <div class="section level2">
     <h2 id="float-">float64<a class="anchor" aria-label="anchor" href="#float-"></a></h2>
