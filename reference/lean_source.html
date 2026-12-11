@@ -101,6 +101,18 @@ constant that is not finite: a query with one has no exact reading, and
 a comment in the file says why.</p>
     </div>
     <div class="section level2">
+    <h2 id="r-nodes">r() nodes<a class="anchor" aria-label="anchor" href="#r-nodes"></a></h2>
+
+
+<p>An <code>r()</code> node calls R code, read as <code><a href="lean_as.html">lean_as()</a></code> describes: a function
+<code><a href="lean_as.html">lean_as()</a></code> translates is its Lean definition (the file then needs the
+modules that define it, which <code><a href="check.html">check()</a></code> imports); a function whose body
+is one expression of <code>zutable</code>'s vocabulary is that expression; any
+other is an <code>axiom</code>, a function of the whole columns the node reads,
+and the namespace is <code>noncomputable</code>. Names are looked up in the
+query's environment.</p>
+    </div>
+    <div class="section level2">
     <h2 id="what-is-translated">What is translated<a class="anchor" aria-label="anchor" href="#what-is-translated"></a></h2>
 
 
@@ -110,7 +122,8 @@ aggregates, <code>by</code> and <code>having</code>, over columns of type <code>
 vocabulary function on those types. The rest is refused with an error
 of class <code>zuproof_unsupported_error</code>, which names what was refused: a
 <code>distinct</code>, <code>sort</code>, <code>limit</code> or <code>join</code> step, a window (<code>over()</code>), an
-<code>r()</code> expression, a column of another type, <code>cast()</code> of a <code>float64</code> to
+<code>r()</code> node not translated where no column holds it (a <code>by</code> key, a
+<code>having</code>), a column of another type, <code>cast()</code> of a <code>float64</code> to
 <code>string</code> (<code>zutable</code> writes a double's shortest digits, which the model
 does not), a <code>date_trunc()</code> unit other than <code>"year"</code>, <code>"quarter"</code>,
 <code>"month"</code>, <code>"week"</code> and <code>"day"</code>, and <code>upper()</code> or <code>lower()</code> of a

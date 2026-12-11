@@ -9,7 +9,7 @@ Lean theorem, and reports how far each one got:
 ## Usage
 
 ``` r
-check(q, schema, tests = 100L, seed = NULL)
+check(q, schema, tests = 100L, seed = NULL, lean = NULL)
 ```
 
 ## Arguments
@@ -34,9 +34,21 @@ check(q, schema, tests = 100L, seed = NULL)
 
 - seed:
 
-  The seed of Plausible's random tables: a whole number from 0, or
-  `NULL` for one drawn from R's random number generator. The report
-  records it.
+  The seed of Plausible's random tables, and of the random inputs of the
+  translations' differential tests: a whole number from 0, or `NULL` for
+  one drawn from R's random number generator. The report records it.
+
+- lean:
+
+  The directory of your Lean modules, which define what
+  [`lean_as()`](https://pedrobtz.github.io/zuproof/reference/lean_as.md)
+  names, or `NULL`: a path. `check()` adds it to its Lake project as a
+  library and imports every module in it but those under `Proofs/`,
+  writing nothing there; the build output stays in the project. Each
+  module's path must be ASCII Lean identifiers (`Risk/Loss.lean` is
+  `Risk.Loss`), and its first part none of the roots Lean, Plausible and
+  zuproof's project take: `Lean`, `Init`, `Std`, `Lake`, `Plausible`,
+  `ZuProof`, `Checks`, `Golden`, `Test` and `GenGolden`.
 
 ## Value
 
@@ -49,8 +61,13 @@ rests on as Lean's `#print axioms` lists them; for a claim with no exact
 reading, `refused`, the condition saying why; and for a false claim its
 `counterexample` (a data frame, or a list of them named by input for a
 query of several inputs) and `replay` (whether `zutable`'s result on it
-violates the claim); `assumptions`; `seed`; `tests`; and `project`, the
-Lake project's directory.
+violates the claim); for a claim tested in `zutable`, `note`;
+`assumptions`; `seed`; `tests`; `translations`, per `r()` node its
+`text`, `level` (1, not modelled; 2,
+[`lean_as()`](https://pedrobtz.github.io/zuproof/reference/lean_as.md);
+3, its body), `definition` and `inputs`, the number its differential
+test ran; `glosses`, what the axioms of the `r()` nodes mean, by name;
+and `project`, the Lake project's directory.
 
 ## Details
 
@@ -119,6 +136,22 @@ fewer rows before it is reported. A claim is tested on the query as
 `int32` overflow) has no result, and no claim fails on it. A proof is
 about the query's exact result, which is `zutable`'s wherever `zutable`
 gives one.
+
+## r() nodes
+
+A query's `r()` nodes are read as
+[`lean_as()`](https://pedrobtz.github.io/zuproof/reference/lean_as.md)
+describes. A translated node (a
+[`lean_as()`](https://pedrobtz.github.io/zuproof/reference/lean_as.md)
+definition, or a body of `zutable`'s vocabulary) is tested on 10000
+inputs before any proof, and a difference stops `check()` with an error
+of class `zuproof_translation_error`; the report lists the node's axiom
+beside each proof that uses it. A node that is not translated is an
+axiom of its whole columns: a claim that does not depend on its values
+can still be proven, and the others are tested in `zutable` itself, on
+random tables drawn as Plausible draws them, since Lean cannot run an
+axiom. Such a claim is never proven by a test, and the report notes
+"tested in zutable; r() not modelled".
 
 ## See also
 

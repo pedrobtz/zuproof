@@ -10,5 +10,7 @@
 - [`install_elan()`](https://pedrobtz.github.io/zuproof/reference/install_elan.md)
   [`uninstall_elan()`](https://pedrobtz.github.io/zuproof/reference/install_elan.md)
   : Install and remove the Lean toolchain zuproof manages
+- [`lean_as()`](https://pedrobtz.github.io/zuproof/reference/lean_as.md)
+  : Say which Lean definition an R function computes
 - [`lean_source()`](https://pedrobtz.github.io/zuproof/reference/lean_source.md)
   : The Lean source of a query

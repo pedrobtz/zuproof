@@ -265,22 +265,32 @@ that as a single theorem over every input.</p>
 <h2 id="functions-lean-doesnt-know">Functions Lean doesn’t know<a class="anchor" aria-label="anchor" href="#functions-lean-doesnt-know"></a>
 </h2>
 <p>Lean knows nothing about an R function outside <code>zutable</code>’s
-vocabulary until you tell it. <code>lean_as()</code> claims that the R
-function computes a Lean definition. The claim becomes a Lean axiom, and
-the report lists it, so you can see what each proof depends on.</p>
+vocabulary until you tell it. <code><a href="../reference/lean_as.html">lean_as()</a></code> claims that the R
+function computes a Lean definition, which you write in a directory of
+Lean modules and pass to <code><a href="../reference/check.html">check()</a></code> as <code>lean</code>.
+Before any proof, <code><a href="../reference/check.html">check()</a></code> runs both on 10000 inputs and
+stops if they differ. The claim then becomes a Lean axiom, and the
+report lists it, so you can see what each proof depends on.</p>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">loss_by_desk_r</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">positions</span><span class="op">)</span> <span class="op">{</span></span>
+<code class="sourceCode R"><span><span class="va">loss</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">base</span>, <span class="va">stress</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/ifelse.html" class="external-link">ifelse</a></span><span class="op">(</span><span class="va">stress</span> <span class="op">-</span> <span class="va">base</span> <span class="op">&gt;</span> <span class="fl">0</span>, <span class="va">stress</span> <span class="op">-</span> <span class="va">base</span>, <span class="fl">0</span><span class="op">)</span></span>
+<span><span class="va">loss_by_desk_r</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">positions</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">positions</span><span class="op">[</span>where  <span class="op">=</span> <span class="va">desk</span> <span class="op">!=</span> <span class="st">"XVA"</span>,</span>
 <span>            select <span class="op">=</span> <span class="fu">.</span><span class="op">(</span>loss <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="fu">r</span><span class="op">(</span><span class="fu">loss</span><span class="op">(</span><span class="va">pnl_base</span>, <span class="va">pnl_stress</span><span class="op">)</span>, <span class="va">float64</span><span class="op">)</span><span class="op">)</span><span class="op">)</span>,</span>
 <span>            by     <span class="op">=</span> <span class="va">desk</span><span class="op">]</span></span>
 <span><span class="op">}</span></span>
 <span></span>
-<span><span class="fu">lean_as</span><span class="op">(</span><span class="va">loss</span>, <span class="st">"Risk.loss"</span>, type <span class="op">=</span> <span class="fu">float64</span><span class="op">(</span><span class="va">float64</span>, <span class="va">float64</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/lean_as.html">lean_as</a></span><span class="op">(</span><span class="va">loss</span>, <span class="st">"Risk.loss"</span>, type <span class="op">=</span> <span class="fu">float64</span><span class="op">(</span><span class="va">float64</span>, <span class="va">float64</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/claim.html">claim</a></span><span class="op">(</span><span class="va">loss_by_desk_r</span>, <span class="st">"loss is never negative"</span>, <span class="fu"><a href="https://rdrr.io/r/base/all.html" class="external-link">all</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">loss</span><span class="op">)</span> <span class="op">|</span> <span class="va">loss</span> <span class="op">&gt;=</span> <span class="fl">0</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/check.html">check</a></span><span class="op">(</span><span class="va">loss_by_desk_r</span>, schema <span class="op">=</span> <span class="va">positions</span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/check.html">check</a></span><span class="op">(</span><span class="va">loss_by_desk_r</span>, schema <span class="op">=</span> <span class="va">positions</span>, lean <span class="op">=</span> <span class="st">"lean"</span><span class="op">)</span></span>
 <span><span class="co">#&gt; loss_by_desk_r</span></span>
 <span><span class="co">#&gt;   loss is never negative   proven</span></span>
-<span><span class="co">#&gt;   axioms: Risk.loss_eq (tested on 10000 inputs)</span></span></code></pre></div>
+<span><span class="co">#&gt;     axioms: loss_by_desk_r.R.loss_eq (R's loss is Risk.loss, tested on 10000 inputs), ...</span></span>
+<span><span class="co">#&gt;   r() nodes:</span></span>
+<span><span class="co">#&gt;     r(loss(pnl_base, pnl_stress), float64): lean_as(), Risk.loss, the same on 10000 inputs</span></span></code></pre></div>
+<p>Without <code><a href="../reference/lean_as.html">lean_as()</a></code>, an <code>r()</code> node is an axiom
+about its whole columns: a claim that does not look at its values, such
+as one row per desk, is still proven, and the others are tested in
+<code>zutable</code> on random tables.</p>
 </div>
 <div class="section level2">
 <h2 id="where-next">Where next<a class="anchor" aria-label="anchor" href="#where-next"></a>

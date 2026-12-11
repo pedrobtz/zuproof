@@ -45,7 +45,7 @@ reports how far each one got:</p>
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">check</span><span class="op">(</span><span class="va">q</span>, <span class="va">schema</span>, tests <span class="op">=</span> <span class="fl">100L</span>, seed <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">check</span><span class="op">(</span><span class="va">q</span>, <span class="va">schema</span>, tests <span class="op">=</span> <span class="fl">100L</span>, seed <span class="op">=</span> <span class="cn">NULL</span>, lean <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -68,9 +68,22 @@ script does not prove: a whole number from 1.</p></dd>
 
 
 <dt id="arg-seed">seed<a class="anchor" aria-label="anchor" href="#arg-seed"></a></dt>
-<dd><p>The seed of Plausible's random tables: a whole number from 0,
+<dd><p>The seed of Plausible's random tables, and of the random
+inputs of the translations' differential tests: a whole number from 0,
 or <code>NULL</code> for one drawn from R's random number generator. The report
 records it.</p></dd>
+
+
+<dt id="arg-lean">lean<a class="anchor" aria-label="anchor" href="#arg-lean"></a></dt>
+<dd><p>The directory of your Lean modules, which define what
+<code><a href="lean_as.html">lean_as()</a></code> names, or <code>NULL</code>: a path. <code>check()</code> adds it to its Lake
+project as a library and imports every module in it but those under
+<code>Proofs/</code>, writing nothing there; the build output stays in the
+project. Each module's path must be ASCII Lean identifiers
+(<code>Risk/Loss.lean</code> is <code>Risk.Loss</code>), and its first part none of the
+roots Lean, Plausible and zuproof's project take: <code>Lean</code>, <code>Init</code>,
+<code>Std</code>, <code>Lake</code>, <code>Plausible</code>, <code>ZuProof</code>, <code>Checks</code>, <code>Golden</code>, <code>Test</code> and
+<code>GenGolden</code>.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -84,8 +97,12 @@ the proof rests on as Lean's <code>#print axioms</code> lists them; for a claim
 with no exact reading, <code>refused</code>, the condition saying why; and for a
 false claim its <code>counterexample</code> (a data frame, or a list of them
 named by input for a query of several inputs) and <code>replay</code> (whether
-<code>zutable</code>'s result on it violates the claim); <code>assumptions</code>; <code>seed</code>;
-<code>tests</code>; and <code>project</code>, the Lake project's directory.</p>
+<code>zutable</code>'s result on it violates the claim); for a claim tested in
+<code>zutable</code>, <code>note</code>; <code>assumptions</code>; <code>seed</code>; <code>tests</code>; <code>translations</code>, per
+<code>r()</code> node its <code>text</code>, <code>level</code> (1, not modelled; 2, <code><a href="lean_as.html">lean_as()</a></code>; 3,
+its body), <code>definition</code> and <code>inputs</code>, the number its differential test
+ran; <code>glosses</code>, what the axioms of the <code>r()</code> nodes mean, by name; and
+<code>project</code>, the Lake project's directory.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
@@ -149,6 +166,21 @@ fewer rows before it is reported. A claim is tested on the query as
 <code>int32</code> overflow) has no result, and no claim fails on it. A proof is
 about the query's exact result, which is <code>zutable</code>'s wherever <code>zutable</code>
 gives one.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="r-nodes">r() nodes<a class="anchor" aria-label="anchor" href="#r-nodes"></a></h2>
+
+
+<p>A query's <code>r()</code> nodes are read as <code><a href="lean_as.html">lean_as()</a></code> describes. A translated
+node (a <code><a href="lean_as.html">lean_as()</a></code> definition, or a body of <code>zutable</code>'s vocabulary) is
+tested on 10000 inputs before any proof, and a difference stops
+<code>check()</code> with an error of class <code>zuproof_translation_error</code>; the report
+lists the node's axiom beside each proof that uses it. A node that is
+not translated is an axiom of its whole columns: a claim that does not
+depend on its values can still be proven, and the others are tested in
+<code>zutable</code> itself, on random tables drawn as Plausible draws them, since
+Lean cannot run an axiom. Such a claim is never proven by a test, and
+the report notes "tested in zutable; r() not modelled".</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
