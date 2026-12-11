@@ -80,7 +80,7 @@ records it.</p></dd>
 <code>check()</code> adds it to its Lake project as a library and imports every
 module in it but those under <code>Proofs/</code>, the proofs by hand, writing
 nothing there; the build output stays in the project. Each module's
-path outside <code>Proofs/</code> must be ASCII Lean identifiers
+path outside <code>Proofs/</code> must be ASCII Lean identifiers, none <code>_</code> alone
 (<code>Risk/Loss.lean</code> is <code>Risk.Loss</code>), and its first part none of the
 roots Lean, Plausible and zuproof's project take: <code>Lean</code>, <code>Init</code>,
 <code>Std</code>, <code>Lake</code>, <code>Plausible</code>, <code>ZuProof</code>, <code>Checks</code>, <code>Golden</code>, <code>Test</code> and
@@ -114,7 +114,9 @@ query of several inputs) and <code>replay</code>: <code>violated</code>, whether
 result on it violates the claim, and <code>error</code>, the message of the error
 <code>zutable</code> raised instead of a result, if any (for <code><a href="same.html">same()</a></code>, also
 <code>raised</code>, the query it raised in); for a claim tested in <code>zutable</code>,
-<code>note</code>; <code>assumptions</code>; <code>seed</code>; <code>tests</code>; <code>timeout</code>; <code>translations</code>, per
+<code>note</code>, and <code>r_error</code>, the first error R code raised on a random
+table, of class <code>zuproof_r_error</code>, with the condition as its <code>parent</code>
+and the table as its <code>input</code>; <code>assumptions</code>; <code>seed</code>; <code>tests</code>; <code>timeout</code>; <code>translations</code>, per
 <code>r()</code> node its <code>text</code>, <code>level</code> (1, not modelled; 2, <code><a href="lean_as.html">lean_as()</a></code>; 3,
 its body), <code>definition</code> and <code>inputs</code>, the number its differential test
 ran; <code>glosses</code>, what the axioms of the <code>r()</code> nodes mean, by name;
@@ -169,8 +171,11 @@ imports <code>Checks.&lt;q&gt;</code>. For the query <code>loss_by_desk</code> a
 proof by hand may prove instead. The guillemets may be left out of a
 description that is a plain identifier, such as <code>nonneg</code>.</p>
 <p>Only a query whose name is a plain Lean identifier (ASCII letters,
-digits and <code>_</code>, from a letter, and not a Lean keyword) can have proofs
-by hand: <code>loss_by_desk</code>, not <code>loss.by.desk</code>. <code>check()</code> writes nothing in
+digits and <code>_</code>, from a letter, and not a Lean keyword) of at most 236
+characters, so that Lean's build files of <code>Proofs/&lt;q&gt;.lean</code> can be named
+after it, can have proofs by hand: <code>loss_by_desk</code>, not <code>loss.by.desk</code>.
+On Windows, where a whole path has at most 260 characters, a long name
+passes that limit sooner, and its proof is reported broken. <code>check()</code> writes nothing in
 <code>lean</code>: it writes the statements in its own project, and regenerates
 them on every check, never the proofs.</p>
 <p>A claim with a proof by hand is checked by it first, before the script:
@@ -255,6 +260,11 @@ depend on its values can still be proven, and the others are tested in
 <code>zutable</code> itself, on random tables drawn as Plausible draws them, since
 Lean cannot run an axiom. Such a claim is never proven by a test, and
 the report notes "tested in zutable; r() not modelled".</p>
+<p>Where an <code>r()</code> node's R code raises an error, or returns a column of
+the wrong length, <code>zutable</code> gives no result, and the input counts as one
+on which <code>zutable</code> raises a value error: no claim fails on it. The
+report keeps the first error R code raised on a random table, and says
+so.</p>
     </div>
     <div class="section level2">
     <h2 id="two-queries">Two queries<a class="anchor" aria-label="anchor" href="#two-queries"></a></h2>

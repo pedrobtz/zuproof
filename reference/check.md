@@ -46,10 +46,11 @@ check(q, schema, tests = 100L, seed = NULL, lean = NULL, timeout = 120)
   it to its Lake project as a library and imports every module in it but
   those under `Proofs/`, the proofs by hand, writing nothing there; the
   build output stays in the project. Each module's path outside
-  `Proofs/` must be ASCII Lean identifiers (`Risk/Loss.lean` is
-  `Risk.Loss`), and its first part none of the roots Lean, Plausible and
-  zuproof's project take: `Lean`, `Init`, `Std`, `Lake`, `Plausible`,
-  `ZuProof`, `Checks`, `Golden`, `Test` and `GenGolden`.
+  `Proofs/` must be ASCII Lean identifiers, none `_` alone
+  (`Risk/Loss.lean` is `Risk.Loss`), and its first part none of the
+  roots Lean, Plausible and zuproof's project take: `Lean`, `Init`,
+  `Std`, `Lake`, `Plausible`, `ZuProof`, `Checks`, `Golden`, `Test` and
+  `GenGolden`.
 
 - timeout:
 
@@ -78,8 +79,10 @@ whether `zutable`'s result on it violates the claim, and `error`, the
 message of the error `zutable` raised instead of a result, if any (for
 [`same()`](https://pedrobtz.github.io/zuproof/reference/same.md), also
 `raised`, the query it raised in); for a claim tested in `zutable`,
-`note`; `assumptions`; `seed`; `tests`; `timeout`; `translations`, per
-`r()` node its `text`, `level` (1, not modelled; 2,
+`note`, and `r_error`, the first error R code raised on a random table,
+of class `zuproof_r_error`, with the condition as its `parent` and the
+table as its `input`; `assumptions`; `seed`; `tests`; `timeout`;
+`translations`, per `r()` node its `text`, `level` (1, not modelled; 2,
 [`lean_as()`](https://pedrobtz.github.io/zuproof/reference/lean_as.md);
 3, its body), `definition` and `inputs`, the number its differential
 test ran; `glosses`, what the axioms of the `r()` nodes mean, by name;
@@ -139,10 +142,13 @@ proof by hand may prove instead. The guillemets may be left out of a
 description that is a plain identifier, such as `nonneg`.
 
 Only a query whose name is a plain Lean identifier (ASCII letters,
-digits and `_`, from a letter, and not a Lean keyword) can have proofs
-by hand: `loss_by_desk`, not `loss.by.desk`. `check()` writes nothing in
-`lean`: it writes the statements in its own project, and regenerates
-them on every check, never the proofs.
+digits and `_`, from a letter, and not a Lean keyword) of at most 236
+characters, so that Lean's build files of `Proofs/<q>.lean` can be named
+after it, can have proofs by hand: `loss_by_desk`, not `loss.by.desk`.
+On Windows, where a whole path has at most 260 characters, a long name
+passes that limit sooner, and its proof is reported broken. `check()`
+writes nothing in `lean`: it writes the statements in its own project,
+and regenerates them on every check, never the proofs.
 
 A claim with a proof by hand is checked by it first, before the script:
 Lean's kernel checks it against the claim's statement as it is now. The
@@ -230,6 +236,11 @@ can still be proven, and the others are tested in `zutable` itself, on
 random tables drawn as Plausible draws them, since Lean cannot run an
 axiom. Such a claim is never proven by a test, and the report notes
 "tested in zutable; r() not modelled".
+
+Where an `r()` node's R code raises an error, or returns a column of the
+wrong length, `zutable` gives no result, and the input counts as one on
+which `zutable` raises a value error: no claim fails on it. The report
+keeps the first error R code raised on a random table, and says so.
 
 ## Two queries
 

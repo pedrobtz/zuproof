@@ -19,7 +19,9 @@ checks the properties you claim about its result there.
   columns and the whole of `zutable`’s vocabulary on them. Each step and
   function is checked against both of `zutable`’s executors, local and
   DuckDB, on golden tables. Steps the model does not have are refused
-  with a `zuproof_unsupported_error`.
+  with a `zuproof_unsupported_error`, and so is a query named after a
+  namespace Lean already has (`Id`, `StateT`, `Task`, …), which would
+  not compile.
 - `r()` nodes, which call R code, are by default an axiom, a function of
   the columns they read. A function whose body is one expression of
   `zutable`’s vocabulary is translated as that expression, and
@@ -28,7 +30,12 @@ checks the properties you claim about its result there.
   against R on 10000 inputs, edge cases first, before any proof; a
   difference stops
   [`check()`](https://pedrobtz.github.io/zuproof/reference/check.md)
-  with a `zuproof_translation_error`.
+  with a `zuproof_translation_error`. Where an `r()` node’s R code
+  raises an error, or returns a column of the wrong length, `zutable`
+  gives no result, and
+  [`check()`](https://pedrobtz.github.io/zuproof/reference/check.md)
+  counts that input as it counts a value error, keeping R’s first error
+  in the report instead of stopping.
 
 ### Claims
 
@@ -37,8 +44,10 @@ checks the properties you claim about its result there.
   `!anyDuplicated(k)` or `all_unique(k1, k2, ...)`, meaning
   [`isTRUE()`](https://rdrr.io/r/base/Logic.html) of it.
   [`assume()`](https://pedrobtz.github.io/zuproof/reference/claim.md)
-  states one of its input, which every claim takes as a hypothesis.
-  Other forms are refused with a `zuproof_claim_error`.
+  states one of its input, which every claim takes as a hypothesis; it
+  is for a query of one input table, and refuses one of several when
+  called, with a `zuproof_unsupported_error`. Other forms are refused
+  with a `zuproof_claim_error`.
 - `same(q1, q2)` claims that `q2` gives a result wherever `q1` does,
   with the same rows in the same order, compared as
   [`identical()`](https://rdrr.io/r/base/identical.html) compares them;
@@ -66,7 +75,10 @@ checks the properties you claim about its result there.
   `Proof.«description»` from `Proofs/<q>.lean` in your directory,
   writing nothing there. A proof Lean no longer accepts, because the
   query or an assumption changed, is reported `broken`, and the claim is
-  tested instead.
+  tested instead. Proofs by hand are for a query whose name is a plain
+  Lean identifier of at most 236 characters;
+  [`check()`](https://pedrobtz.github.io/zuproof/reference/check.md)
+  checks a query of a longer name too, without them.
 - `check(timeout = )` limits each proof and each test, in seconds. A
   proof stopped there is not proven and the claim is tested; a test
   stopped there gives `unknown`.

@@ -76,6 +76,12 @@ exactly that, for every input table of the schema
 [`check()`](https://pedrobtz.github.io/zuproof/reference/check.md) is
 given.
 
+An assumption is about the input of a query of one input table:
+`assume()` on a query of several, such as a
+[`zutable::join()`](https://pedrobtz.github.io/zutable/reference/join.html)
+of two tables, is refused with an error of class
+`zuproof_unsupported_error`.
+
 Refused, with an error of class `zuproof_claim_error`: any other form,
 an aggregate ([`sum()`](https://rdrr.io/r/base/sum.html), `count()`,
 ...) inside an argument, and

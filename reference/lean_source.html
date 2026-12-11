@@ -91,7 +91,11 @@ are stated about;</p></li>
 <li><p><code>run</code>: the query as <code>zutable</code> runs it, with no result where <code>zutable</code>
 raises a value error (an <code>int32</code> result out of range, a <code>cast()</code> that
 cannot represent its value).</p></li>
-</ul><p>A query whose steps compute or carry a <code>float64</code> has a second reading,
+</ul><p>The namespace is the query's own: a query named after a namespace Lean
+already declares names in, such as <code>Id</code>, <code>StateT</code>, <code>Task</code>, <code>Nat</code> or
+<code>Lean</code>, is refused with an error of class <code>zuproof_unsupported_error</code>,
+here and by <code><a href="claim.html">claim()</a></code>, <code><a href="claim.html">assume()</a></code>, <code><a href="same.html">same()</a></code> and <code><a href="check.html">check()</a></code>.</p>
+<p>A query whose steps compute or carry a <code>float64</code> has a second reading,
 in the namespace <code>Exact</code>: the same structures, steps and <code>query</code> with
 <code>float64</code> read as exact rationals (<code>Rat</code>), and beside it <code>exactRow1</code>,
 ..., which read an input row exactly through the axiom

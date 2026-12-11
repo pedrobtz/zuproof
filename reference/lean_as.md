@@ -24,7 +24,7 @@ lean_as(f, name, type)
 
   The Lean definition's full name, such as `"Risk.loss"`: one string,
   Lean identifiers of ASCII letters, digits, `_` and `'`, joined by
-  dots.
+  dots, none of them `_` alone, which Lean reads as a hole.
 
 - type:
 

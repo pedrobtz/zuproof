@@ -105,6 +105,9 @@ it can also be evaluated on real data. A row on which <code>zutable</code> would
 raise a value error evaluating an argument (an <code>int32</code> out of range)
 makes the claim false. The Lean statement says exactly that, for every
 input table of the schema <code><a href="check.html">check()</a></code> is given.</p>
+<p>An assumption is about the input of a query of one input table:
+<code>assume()</code> on a query of several, such as a <code><a href="https://pedrobtz.github.io/zutable/reference/join.html" class="external-link">zutable::join()</a></code> of two
+tables, is refused with an error of class <code>zuproof_unsupported_error</code>.</p>
 <p>Refused, with an error of class <code>zuproof_claim_error</code>: any other form,
 an aggregate (<code><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum()</a></code>, <code>count()</code>, ...) inside an argument, and
 <code><a href="https://rdrr.io/r/base/duplicated.html" class="external-link">anyDuplicated()</a></code> with a second argument, for which <code>all_unique()</code> is
