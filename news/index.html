@@ -37,6 +37,12 @@
 <ul><li>Package skeleton: the identity, the <code>zutable</code> dependency and the CI wiring.</li>
 <li>
 <code><a href="../reference/lean_source.html">lean_source()</a></code> translates a <code>zutable</code> query into Lean 4, from the plan <code><a href="https://pedrobtz.github.io/zutable/reference/zt_plan.html" class="external-link">zutable::zt_plan()</a></code> builds from the input’s schema: one row structure per step’s result, one function of zuproof’s Lean model per <code>where</code>, <code>select</code> and aggregating <code>select</code> (with <code>by</code> and <code>having</code>), and one definition per vocabulary call. It needs no Lean toolchain. Steps and expressions the model does not have yet are refused with a <code>zuproof_unsupported_error</code> naming them (#5).</li>
+<li>
+<code><a href="../reference/claim.html">claim()</a></code> states a property of a query’s result, in one of the forms <code>all(p)</code>, <code>any(p)</code>, <code>!anyDuplicated(k)</code> and <code>all_unique(k1, k2, ...)</code>, meaning <code><a href="https://rdrr.io/r/base/Logic.html" class="external-link">isTRUE()</a></code> of it; <code><a href="../reference/claim.html">assume()</a></code> states one of its input, which every claim takes as a hypothesis. Other forms, and aggregates inside them, are refused with a <code>zuproof_claim_error</code> (#6).</li>
+<li>
+<code><a href="../reference/check.html">check()</a></code> writes a Lake project in zuproof’s cache directory and checks each claim there: proven by an automatic tactic script, tested on random tables with Plausible, or false, with the counterexample as a data frame, replayed through <code>zutable</code>. A tested claim is never reported as proven. Without a Lean toolchain it stops with a <code>zuproof_toolchain_error</code> (#6).</li>
+<li>
+<code><a href="../reference/install_elan.html">install_elan()</a></code> installs a pinned elan release, checked against its SHA-256, and the Lean toolchain zuproof needs into zuproof’s cache directory, without changing the <code>PATH</code>; <code><a href="../reference/install_elan.html">uninstall_elan()</a></code> removes it. Nothing installs unless you call it (#6).</li>
 </ul></div>
   </main></div>
 

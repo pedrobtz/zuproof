@@ -27,32 +27,60 @@ loss_by_desk <- function(positions) {
 
 ## Claim, then check
 
-A claim is an R expression over the result’s columns. `check()` builds
-the plan from the schema alone, without data, and reports how far each
-claim got: proven, tested on random tables, or neither. A tested claim
-is never reported as proven.
+A claim is an R expression over the result’s columns, in one of four
+forms: `all(p)`, `any(p)`, `!anyDuplicated(k)` and `all_unique(k1, k2)`.
+It means what [`isTRUE()`](https://rdrr.io/r/base/Logic.html) of it
+means on the result.
+[`check()`](https://pedrobtz.github.io/zuproof/reference/check.md)
+builds the plan from the schema alone, without data, and reports how far
+each claim got: proven, tested on random tables, or false, with the
+input that shows it.
 
 ``` r
 
-claim(loss_by_desk, "loss is never negative", all(is.na(loss) | loss >= 0))
 claim(loss_by_desk, "one row per desk", !anyDuplicated(desk))
+claim(loss_by_desk, "XVA is left out", all(desk != "XVA"))
+claim(loss_by_desk, "some desk is reported", any(!is.na(desk)))
 
 check(loss_by_desk, schema = positions)
 #> loss_by_desk
-#>   loss is never negative   proven
-#>   one row per desk         proven
-#>   axioms: none beyond Lean's own
+#>   one row per desk        proven
+#>   XVA is left out         proven
+#>   some desk is reported   false
+#>     counterexample:
+#>       no rows (columns desk, pnl_base, pnl_stress)
 ```
+
+The third claim fails on an empty table.
+[`check()`](https://pedrobtz.github.io/zuproof/reference/check.md) runs
+the counterexample through `zutable` before reporting it, so a false
+claim is false on real data too. A claim Lean cannot prove, but finds no
+counterexample to, is reported as `tested`, never as proven.
+[`assume()`](https://pedrobtz.github.io/zuproof/reference/claim.md)
+states what the input guarantees, such as
+`assume(loss_by_desk, all(!is.na(desk)))`, and every claim takes it as a
+hypothesis.
+
+[`check()`](https://pedrobtz.github.io/zuproof/reference/check.md) needs
+a Lean toolchain. It finds one installed with elan, or
+[`install_elan()`](https://pedrobtz.github.io/zuproof/reference/install_elan.md)
+installs one into zuproof’s own cache directory, and
+[`uninstall_elan()`](https://pedrobtz.github.io/zuproof/reference/install_elan.md)
+removes it. Claims about `float64` columns, such as `loss` here, come in
+a later version.
 
 ## Lean without a toolchain
 
-The toolchain is optional. `check()` needs `elan` and `lake` on the
-`PATH`.
+The toolchain is optional.
+[`check()`](https://pedrobtz.github.io/zuproof/reference/check.md) needs
+it;
 [`lean_source()`](https://pedrobtz.github.io/zuproof/reference/lean_source.md)
-doesn’t: it prints the Lean definition `check()` would compile, one row
-structure per step’s result and one model function per plan step.
-`query` is the result the claims are about; `run` adds the checks that
-stop `zutable` with an error, here an `int32` difference out of range.
+doesn’t: it prints the Lean definition
+[`check()`](https://pedrobtz.github.io/zuproof/reference/check.md) would
+compile, one row structure per step’s result and one model function per
+plan step. `query` is the result the claims are about; `run` adds the
+checks that stop `zutable` with an error, here an `int32` difference out
+of range.
 
 ``` r
 
