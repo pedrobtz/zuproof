@@ -136,7 +136,7 @@ lean_source(loss_by_desk, positions)
 #>     (fun (r : Row1) => r.desk)
 #>     (fun (k : (Option String)) (grp : List Row1) => ({
 #>       desk := k,
-#>       loss := (ZuProof.Zt.sumInt32 (grp.map fun (r : Row1) => (ZuProof.Zt.ifelse (ZuProof.Zt.gt r.pnl_stress r.pnl_base) (ZuProof.Zt.sub r.pnl_stress r.pnl_base) (some 0 : Option Int))))
+#>       loss := ((ZuProof.Zt.sumInt32 (grp.map fun (r : Row1) => (ZuProof.Zt.ifelse (ZuProof.Zt.gt r.pnl_stress r.pnl_base) (ZuProof.Zt.sub r.pnl_stress r.pnl_base) (some 0 : Option Int)))) : Option Float)
 #>     } : Row3))
 #>     t
 #> 
@@ -153,6 +153,54 @@ lean_source(loss_by_desk, positions)
 #>   let _ <- ZuProof.guard (fun (r : Row1) => ZuProof.firstFail [ZuProof.Zt.int32Fail (ZuProof.Zt.sub r.pnl_stress r.pnl_base)]) t2
 #>   let t3 := step3 t2
 #>   pure t3
+#> 
+#> -- The exact reading (design D13, D16): the query over Rat, float64 read
+#> -- as exact rationals, with no rounding, NaN or infinities.
+#> namespace Exact
+#> noncomputable section
+#> 
+#> /-- Node 1: a row of the input `positions`. -/
+#> structure Row1 where
+#>   mk ::
+#>   desk : Option String
+#>   pnl_base : Option Int
+#>   pnl_stress : Option Int
+#>   deriving Repr, BEq
+#> 
+#> /-- Node 3: a row of a `select` with aggregates, one per group. -/
+#> structure Row3 where
+#>   mk ::
+#>   desk : Option String
+#>   loss : Option Rat
+#>   deriving Repr, BEq
+#> 
+#> /-- Node 2: `where`, the rows whose predicate is TRUE. -/
+#> @[zuproof] def step2 (t : ZuProof.Table Row1) : ZuProof.Table Row1 :=
+#>   ZuProof.filter (fun (r : Row1) => (ZuProof.Zt.ne r.desk (some "XVA" : Option String))) t
+#> 
+#> /-- Node 3: `select` with aggregates, `by`: one row per group. -/
+#> @[zuproof] def step3 (t : ZuProof.Table Row1) : ZuProof.Table Row3 :=
+#>   ZuProof.aggregate
+#>     (fun (r : Row1) => r.desk)
+#>     (fun (k : (Option String)) (grp : List Row1) => ({
+#>       desk := k,
+#>       loss := ((ZuProof.Zt.sumInt32 (grp.map fun (r : Row1) => (ZuProof.Zt.ifelse (ZuProof.Zt.gt r.pnl_stress r.pnl_base) (ZuProof.Zt.sub r.pnl_stress r.pnl_base) (some 0 : Option Int)))) : Option Rat)
+#>     } : Row3))
+#>     t
+#> 
+#> /-- The query's exact result: its steps in order. -/
+#> def query (t1 : ZuProof.Table Row1) : ZuProof.Table Row3 :=
+#>   let t2 := step2 t1
+#>   let t3 := step3 t2
+#>   t3
+#> 
+#> end
+#> 
+#> end Exact
+#> 
+#> /-- A row of `Row1` read exactly: each float64 through float64_exact. -/
+#> noncomputable def exactRow1 (r : Row1) : Exact.Row1 :=
+#>   Exact.Row1.mk r.desk r.pnl_base r.pnl_stress
 #> 
 #> end loss_by_desk
 ```

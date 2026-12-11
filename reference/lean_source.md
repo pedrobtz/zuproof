@@ -54,16 +54,30 @@ declares, in a namespace named after the query:
   raises a value error (an `int32` result out of range, a `cast()` that
   cannot represent its value).
 
+A query whose steps compute or carry a `float64` has a second reading,
+in the namespace `Exact`: the same structures, steps and `query` with
+`float64` read as exact rationals (`Rat`), and beside it `exactRow1`,
+..., which read an input row exactly through the axiom
+`ZuProof.float64_exact`. It is what
+[`check()`](https://pedrobtz.github.io/zuproof/reference/check.md)
+proves claims about `float64` values on. It has no
+[`sqrt()`](https://rdrr.io/r/base/MathFun.html),
+[`exp()`](https://rdrr.io/r/base/Log.html),
+[`log()`](https://rdrr.io/r/base/Log.html) or `^`, and no constant that
+is not finite: a query with one has no exact reading, and a comment in
+the file says why.
+
 ## What is translated
 
 The steps `where` (a filter), `select` (a projection) and `select` with
 aggregates, `by` and `having`, over columns of type `bool`, `int32`,
-`string`, `date` and `float64`, and every vocabulary function on `bool`,
-`int32`, `string` and `date`. The rest is refused with an error of class
-`zuproof_unsupported_error`, which names what was refused: a `distinct`,
-`sort`, `limit` or `join` step, a window (`over()`), an `r()`
-expression, a column of another type, a vocabulary call on `float64` or
-grouping by it, a `date_trunc()` unit other than `"year"`, `"quarter"`,
+`string`, `date` and `float64`, grouping by any of them, and every
+vocabulary function on those types. The rest is refused with an error of
+class `zuproof_unsupported_error`, which names what was refused: a
+`distinct`, `sort`, `limit` or `join` step, a window (`over()`), an
+`r()` expression, a column of another type, `cast()` of a `float64` to
+`string` (`zutable` writes a double's shortest digits, which the model
+does not), a `date_trunc()` unit other than `"year"`, `"quarter"`,
 `"month"`, `"week"` and `"day"`, and `upper()` or `lower()` of a
 constant that is not ASCII, which `zutable` maps as the platform does. A
 plan of a version zuproof does not know is refused with class
@@ -135,7 +149,7 @@ lean_source(by_desk, schema(desk = string, pnl = int32))
 #>     (fun (r : Row1) => r.desk)
 #>     (fun (k : (Option String)) (grp : List Row1) => ({
 #>       desk := k,
-#>       total := (ZuProof.Zt.sumInt32 (grp.map fun (r : Row1) => r.pnl)),
+#>       total := ((ZuProof.Zt.sumInt32 (grp.map fun (r : Row1) => r.pnl)) : Option Float),
 #>       n := (ZuProof.Zt.count grp)
 #>     } : Row3))
 #>     t
@@ -152,6 +166,55 @@ lean_source(by_desk, schema(desk = string, pnl = int32))
 #>   let t2 := step2 t1
 #>   let t3 := step3 t2
 #>   pure t3
+#> 
+#> -- The exact reading (design D13, D16): the query over Rat, float64 read
+#> -- as exact rationals, with no rounding, NaN or infinities.
+#> namespace Exact
+#> noncomputable section
+#> 
+#> /-- Node 1: a row of the input `positions`. -/
+#> structure Row1 where
+#>   mk ::
+#>   desk : Option String
+#>   pnl : Option Int
+#>   deriving Repr, BEq
+#> 
+#> /-- Node 3: a row of a `select` with aggregates, one per group. -/
+#> structure Row3 where
+#>   mk ::
+#>   desk : Option String
+#>   total : Option Rat
+#>   n : Option Int
+#>   deriving Repr, BEq
+#> 
+#> /-- Node 2: `where`, the rows whose predicate is TRUE. -/
+#> @[zuproof] def step2 (t : ZuProof.Table Row1) : ZuProof.Table Row1 :=
+#>   ZuProof.filter (fun (r : Row1) => (ZuProof.Zt.gt r.pnl (some 0 : Option Int))) t
+#> 
+#> /-- Node 3: `select` with aggregates, `by`: one row per group. -/
+#> @[zuproof] def step3 (t : ZuProof.Table Row1) : ZuProof.Table Row3 :=
+#>   ZuProof.aggregate
+#>     (fun (r : Row1) => r.desk)
+#>     (fun (k : (Option String)) (grp : List Row1) => ({
+#>       desk := k,
+#>       total := ((ZuProof.Zt.sumInt32 (grp.map fun (r : Row1) => r.pnl)) : Option Rat),
+#>       n := (ZuProof.Zt.count grp)
+#>     } : Row3))
+#>     t
+#> 
+#> /-- The query's exact result: its steps in order. -/
+#> def query (t1 : ZuProof.Table Row1) : ZuProof.Table Row3 :=
+#>   let t2 := step2 t1
+#>   let t3 := step3 t2
+#>   t3
+#> 
+#> end
+#> 
+#> end Exact
+#> 
+#> /-- A row of `Row1` read exactly: each float64 through float64_exact. -/
+#> noncomputable def exactRow1 (r : Row1) : Exact.Row1 :=
+#>   Exact.Row1.mk r.desk r.pnl
 #> 
 #> end by_desk
 ```

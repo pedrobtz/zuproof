@@ -43,7 +43,10 @@ check(q, schema, tests = 100L, seed = NULL)
 A report, of class `zuproof_report`, which prints the claims and their
 status: a list of `query`, the query's name; `status`, each claim's
 status named by its description; `claims`, per claim its `description`,
-`claim`, `status`, the Lean `statement`, and for a false claim its
+`claim`, `status`, the Lean `statement`; for a proven claim its
+`reading` (`"float"` or `"exact"`) and `axioms`, the axioms the proof
+rests on as Lean's `#print axioms` lists them; for a claim with no exact
+reading, `refused`, the condition saying why; and for a false claim its
 `counterexample` (a data frame, or a list of them named by input for a
 query of several inputs) and `replay` (whether `zutable`'s result on it
 violates the claim); `assumptions`; `seed`; `tests`; and `project`, the
@@ -52,7 +55,9 @@ Lake project's directory.
 ## Details
 
 - **proven**: zuproof's automatic script, a fixed sequence of Lean
-  tactics, proved it for every input table of the schema (tier 1);
+  tactics, proved it for every input table of the schema (tier 1). The
+  report lists the axioms the proof rests on beyond Lean's own, as
+  Lean's `#print axioms` prints them;
 
 - **tested**: the script could not prove it, and Plausible, Lean's
   random tester, found no counterexample among `tests` random tables
@@ -87,6 +92,22 @@ The option `zuproof.lean_path` (or the environment variable
 `ZUPROOF_LEAN_PATH`), the `lean` directory of a copy of zuproof's
 repository, makes the project use that copy of `ZuProof` rather than the
 one zuproof's release pins.
+
+## float64
+
+A claim on a query that computes a `float64` is tried twice. First on
+Lean's `Float`, which is `zutable`'s double: a claim that does not look
+at `float64` values (one row per key) is proven there with no axiom.
+Then on the query's exact reading, the same formula over exact
+rationals, its `float64` inputs read through the axiom
+`ZuProof.float64_exact`, which the report lists. Such a proof covers the
+formula, not rounding, `NaN` or the infinities, which the random tables
+test. The exact reading has no
+[`sqrt()`](https://rdrr.io/r/base/MathFun.html),
+[`exp()`](https://rdrr.io/r/base/Log.html),
+[`log()`](https://rdrr.io/r/base/Log.html) or `^`, nor a constant that
+is not finite: a claim that needs one is not proven, the report says
+why, and it is tested.
 
 ## Random tables
 

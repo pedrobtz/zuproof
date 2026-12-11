@@ -176,7 +176,7 @@ difference out of range.</p>
 <span><span class="co">#&gt;     (fun (r : Row1) =&gt; r.desk)</span></span>
 <span><span class="co">#&gt;     (fun (k : (Option String)) (grp : List Row1) =&gt; ({</span></span>
 <span><span class="co">#&gt;       desk := k,</span></span>
-<span><span class="co">#&gt;       loss := (ZuProof.Zt.sumInt32 (grp.map fun (r : Row1) =&gt; (ZuProof.Zt.ifelse (ZuProof.Zt.gt r.pnl_stress r.pnl_base) (ZuProof.Zt.sub r.pnl_stress r.pnl_base) (some 0 : Option Int))))</span></span>
+<span><span class="co">#&gt;       loss := ((ZuProof.Zt.sumInt32 (grp.map fun (r : Row1) =&gt; (ZuProof.Zt.ifelse (ZuProof.Zt.gt r.pnl_stress r.pnl_base) (ZuProof.Zt.sub r.pnl_stress r.pnl_base) (some 0 : Option Int)))) : Option Float)</span></span>
 <span><span class="co">#&gt;     } : Row3))</span></span>
 <span><span class="co">#&gt;     t</span></span>
 <span><span class="co">#&gt; </span></span>
@@ -193,6 +193,54 @@ difference out of range.</p>
 <span><span class="co">#&gt;   let _ &lt;- ZuProof.guard (fun (r : Row1) =&gt; ZuProof.firstFail [ZuProof.Zt.int32Fail (ZuProof.Zt.sub r.pnl_stress r.pnl_base)]) t2</span></span>
 <span><span class="co">#&gt;   let t3 := step3 t2</span></span>
 <span><span class="co">#&gt;   pure t3</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; -- The exact reading (design D13, D16): the query over Rat, float64 read</span></span>
+<span><span class="co">#&gt; -- as exact rationals, with no rounding, NaN or infinities.</span></span>
+<span><span class="co">#&gt; namespace Exact</span></span>
+<span><span class="co">#&gt; noncomputable section</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; /-- Node 1: a row of the input `positions`. -/</span></span>
+<span><span class="co">#&gt; structure Row1 where</span></span>
+<span><span class="co">#&gt;   mk ::</span></span>
+<span><span class="co">#&gt;   desk : Option String</span></span>
+<span><span class="co">#&gt;   pnl_base : Option Int</span></span>
+<span><span class="co">#&gt;   pnl_stress : Option Int</span></span>
+<span><span class="co">#&gt;   deriving Repr, BEq</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; /-- Node 3: a row of a `select` with aggregates, one per group. -/</span></span>
+<span><span class="co">#&gt; structure Row3 where</span></span>
+<span><span class="co">#&gt;   mk ::</span></span>
+<span><span class="co">#&gt;   desk : Option String</span></span>
+<span><span class="co">#&gt;   loss : Option Rat</span></span>
+<span><span class="co">#&gt;   deriving Repr, BEq</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; /-- Node 2: `where`, the rows whose predicate is TRUE. -/</span></span>
+<span><span class="co">#&gt; @[zuproof] def step2 (t : ZuProof.Table Row1) : ZuProof.Table Row1 :=</span></span>
+<span><span class="co">#&gt;   ZuProof.filter (fun (r : Row1) =&gt; (ZuProof.Zt.ne r.desk (some "XVA" : Option String))) t</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; /-- Node 3: `select` with aggregates, `by`: one row per group. -/</span></span>
+<span><span class="co">#&gt; @[zuproof] def step3 (t : ZuProof.Table Row1) : ZuProof.Table Row3 :=</span></span>
+<span><span class="co">#&gt;   ZuProof.aggregate</span></span>
+<span><span class="co">#&gt;     (fun (r : Row1) =&gt; r.desk)</span></span>
+<span><span class="co">#&gt;     (fun (k : (Option String)) (grp : List Row1) =&gt; ({</span></span>
+<span><span class="co">#&gt;       desk := k,</span></span>
+<span><span class="co">#&gt;       loss := ((ZuProof.Zt.sumInt32 (grp.map fun (r : Row1) =&gt; (ZuProof.Zt.ifelse (ZuProof.Zt.gt r.pnl_stress r.pnl_base) (ZuProof.Zt.sub r.pnl_stress r.pnl_base) (some 0 : Option Int)))) : Option Rat)</span></span>
+<span><span class="co">#&gt;     } : Row3))</span></span>
+<span><span class="co">#&gt;     t</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; /-- The query's exact result: its steps in order. -/</span></span>
+<span><span class="co">#&gt; def query (t1 : ZuProof.Table Row1) : ZuProof.Table Row3 :=</span></span>
+<span><span class="co">#&gt;   let t2 := step2 t1</span></span>
+<span><span class="co">#&gt;   let t3 := step3 t2</span></span>
+<span><span class="co">#&gt;   t3</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; end</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; end Exact</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; /-- A row of `Row1` read exactly: each float64 through float64_exact. -/</span></span>
+<span><span class="co">#&gt; noncomputable def exactRow1 (r : Row1) : Exact.Row1 :=</span></span>
+<span><span class="co">#&gt;   Exact.Row1.mk r.desk r.pnl_base r.pnl_stress</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; end loss_by_desk</span></span></code></pre></div>
 </div>

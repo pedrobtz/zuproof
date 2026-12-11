@@ -78,17 +78,22 @@ records it.</p></dd>
     <p>A report, of class <code>zuproof_report</code>, which prints the claims and
 their status: a list of <code>query</code>, the query's name; <code>status</code>, each
 claim's status named by its description; <code>claims</code>, per claim its
-<code>description</code>, <code>claim</code>, <code>status</code>, the Lean <code>statement</code>, and for a false
-claim its <code>counterexample</code> (a data frame, or a list of them named by
-input for a query of several inputs) and <code>replay</code> (whether <code>zutable</code>'s
-result on it violates the claim); <code>assumptions</code>; <code>seed</code>; <code>tests</code>; and
-<code>project</code>, the Lake project's directory.</p>
+<code>description</code>, <code>claim</code>, <code>status</code>, the Lean <code>statement</code>; for a proven
+claim its <code>reading</code> (<code>"float"</code> or <code>"exact"</code>) and <code>axioms</code>, the axioms
+the proof rests on as Lean's <code>#print axioms</code> lists them; for a claim
+with no exact reading, <code>refused</code>, the condition saying why; and for a
+false claim its <code>counterexample</code> (a data frame, or a list of them
+named by input for a query of several inputs) and <code>replay</code> (whether
+<code>zutable</code>'s result on it violates the claim); <code>assumptions</code>; <code>seed</code>;
+<code>tests</code>; and <code>project</code>, the Lake project's directory.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
 
 <ul><li><p><strong>proven</strong>: zuproof's automatic script, a fixed sequence of Lean
-tactics, proved it for every input table of the schema (tier 1);</p></li>
+tactics, proved it for every input table of the schema (tier 1). The
+report lists the axioms the proof rests on beyond Lean's own, as
+Lean's <code>#print axioms</code> prints them;</p></li>
 <li><p><strong>tested</strong>: the script could not prove it, and Plausible, Lean's
 random tester, found no counterexample among <code>tests</code> random tables
 (tier 2). A tested claim is never reported as proven;</p></li>
@@ -116,6 +121,21 @@ for how to install one. Without one it stops with an error of class
 <code>ZUPROOF_LEAN_PATH</code>), the <code>lean</code> directory of a copy of zuproof's
 repository, makes the project use that copy of <code>ZuProof</code> rather than
 the one zuproof's release pins.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="float-">float64<a class="anchor" aria-label="anchor" href="#float-"></a></h2>
+
+
+<p>A claim on a query that computes a <code>float64</code> is tried twice. First on
+Lean's <code>Float</code>, which is <code>zutable</code>'s double: a claim that does not look
+at <code>float64</code> values (one row per key) is proven there with no axiom.
+Then on the query's exact reading, the same formula over exact
+rationals, its <code>float64</code> inputs read through the axiom
+<code>ZuProof.float64_exact</code>, which the report lists. Such a proof covers the
+formula, not rounding, <code>NaN</code> or the infinities, which the random tables
+test. The exact reading has no <code><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">sqrt()</a></code>, <code><a href="https://rdrr.io/r/base/Log.html" class="external-link">exp()</a></code>, <code><a href="https://rdrr.io/r/base/Log.html" class="external-link">log()</a></code> or <code>^</code>, nor a
+constant that is not finite: a claim that needs one is not proven, the
+report says why, and it is tested.</p>
     </div>
     <div class="section level2">
     <h2 id="random-tables">Random tables<a class="anchor" aria-label="anchor" href="#random-tables"></a></h2>
