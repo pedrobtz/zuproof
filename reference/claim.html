@@ -64,7 +64,11 @@ as <code><a href="check.html">check()</a></code> will be given it.</p></dd>
 
 <dt id="arg-description">description<a class="anchor" aria-label="anchor" href="#arg-description"></a></dt>
 <dd><p>What the claim says, in words: one string, which
-names the claim in the report.</p></dd>
+names the claim in the report, and its statement in Lean,
+<code>Claim.«description»</code>, which a proof by hand proves (see <code><a href="check.html">check()</a></code>).
+So it holds no guillemet (<code>«</code> or <code>»</code>) and no control character, such
+as a newline or a tab: one that does is refused with an error of class
+<code>zuproof_claim_error</code>.</p></dd>
 
 
 <dt id="arg-expr">expr<a class="anchor" aria-label="anchor" href="#arg-expr"></a></dt>

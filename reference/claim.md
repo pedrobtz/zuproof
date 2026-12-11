@@ -25,7 +25,12 @@ assume(q, expr)
 - description:
 
   What the claim says, in words: one string, which names the claim in
-  the report.
+  the report, and its statement in Lean, `Claim.«description»`, which a
+  proof by hand proves (see
+  [`check()`](https://pedrobtz.github.io/zuproof/reference/check.md)).
+  So it holds no guillemet (`«` or `»`) and no control character, such
+  as a newline or a tab: one that does is refused with an error of class
+  `zuproof_claim_error`.
 
 - expr:
 

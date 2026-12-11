@@ -9,18 +9,18 @@ A query that aggregates risk is usually trusted because it gave the
 right answer on the data someone tried. zuproof checks it for every
 input table instead: it translates the query’s `zutable` plan into Lean
 and checks the properties you claim there. Every section uses this one
-query:
+query, the loss of each desk under a stress scenario:
 
 ``` r
 
 library(zutable)
 
-positions <- schema(desk = string, pnl_base = int32, pnl_stress = int32)
+positions <- schema(desk = string, pnl_base = float64, pnl_stress = float64)
 
 loss_by_desk <- function(positions) {
   positions[where  = desk != "XVA",
-            select = .(loss = sum(ifelse(pnl_stress > pnl_base,
-                                         pnl_stress - pnl_base, 0L))),
+            select = .(loss = sum(ifelse(pnl_stress - pnl_base > 0,
+                                         pnl_stress - pnl_base, 0))),
             by     = desk]
 }
 ```
@@ -31,6 +31,16 @@ A claim is an R expression over the result’s columns, in one of four
 forms: `all(p)`, `any(p)`, `!anyDuplicated(k)` and `all_unique(k1, k2)`.
 It means what [`isTRUE()`](https://rdrr.io/r/base/Logic.html) of it
 means on the result.
+[`claim()`](https://pedrobtz.github.io/zuproof/reference/claim.md)
+records it, and needs no toolchain:
+
+``` r
+
+claim(loss_by_desk, "loss is never negative", all(is.na(loss) | loss >= 0))
+claim(loss_by_desk, "one row per desk", !anyDuplicated(desk))
+claim(loss_by_desk, "some desk is reported", any(!is.na(desk)))
+```
+
 [`check()`](https://pedrobtz.github.io/zuproof/reference/check.md)
 builds the plan from the schema alone, without data, and reports how far
 each claim got: proven, tested on random tables, or false, with the
@@ -38,15 +48,13 @@ input that shows it.
 
 ``` r
 
-claim(loss_by_desk, "one row per desk", !anyDuplicated(desk))
-claim(loss_by_desk, "XVA is left out", all(desk != "XVA"))
-claim(loss_by_desk, "some desk is reported", any(!is.na(desk)))
-
 check(loss_by_desk, schema = positions)
 #> loss_by_desk
-#>   one row per desk        proven
-#>   XVA is left out         proven
-#>   some desk is reported   false
+#>   loss is never negative   proven
+#>     axioms: ZuProof.float64_exact (float64 read as exact rationals: no rounding, NaN or infinities)
+#>   one row per desk         proven
+#>     axioms: none beyond Lean's own
+#>   some desk is reported    false
 #>     counterexample:
 #>       no rows (columns desk, pnl_base, pnl_stress)
 ```
@@ -61,13 +69,19 @@ states what the input guarantees, such as
 `assume(loss_by_desk, all(!is.na(desk)))`, and every claim takes it as a
 hypothesis.
 
+Each proof lists the axioms it rests on beyond Lean’s own. A property of
+`float64` values, such as the first, is proven on the exact formula,
+over rationals, and the axiom that reads a `float64` that way is listed:
+rounding, `NaN` and the infinities are left to the random tables. A
+property that does not look at the values, such as one row per desk,
+needs no such axiom.
+
 [`check()`](https://pedrobtz.github.io/zuproof/reference/check.md) needs
 a Lean toolchain. It finds one installed with elan, or
 [`install_elan()`](https://pedrobtz.github.io/zuproof/reference/install_elan.md)
 installs one into zuproof’s own cache directory, and
 [`uninstall_elan()`](https://pedrobtz.github.io/zuproof/reference/install_elan.md)
-removes it. Claims about `float64` columns, such as `loss` here, come in
-a later version.
+removes it.
 
 ## Lean without a toolchain
 
@@ -79,8 +93,8 @@ doesn’t: it prints the Lean definition
 [`check()`](https://pedrobtz.github.io/zuproof/reference/check.md) would
 compile, one row structure per step’s result and one model function per
 plan step. `query` is the result the claims are about; `run` adds the
-checks that stop `zutable` with an error, here an `int32` difference out
-of range.
+checks that stop `zutable` with an error, none here. The namespace
+`Exact` is the same query over exact rationals.
 
 ``` r
 
@@ -96,18 +110,18 @@ lean_source(loss_by_desk, positions)
 #> structure Row1 where
 #>   mk ::
 #>   desk : Option String
-#>   pnl_base : Option Int
-#>   pnl_stress : Option Int
+#>   pnl_base : Option Float
+#>   pnl_stress : Option Float
 #>   deriving Repr, BEq
 #> 
 #> instance : ZuProof.Row Row1 where
 #>   columns := [
 #>     { name := "desk", ty := .string, nullable := true },
-#>     { name := "pnl_base", ty := .int32, nullable := true },
-#>     { name := "pnl_stress", ty := .int32, nullable := true }]
-#>   cells r := [.string r.desk, .int32 r.pnl_base, .int32 r.pnl_stress]
+#>     { name := "pnl_base", ty := .float64, nullable := true },
+#>     { name := "pnl_stress", ty := .float64, nullable := true }]
+#>   cells r := [.string r.desk, .float64 r.pnl_base, .float64 r.pnl_stress]
 #>   ofCells
-#>     | [.string c1, .int32 c2, .int32 c3] => some (Row1.mk c1 c2 c3)
+#>     | [.string c1, .float64 c2, .float64 c3] => some (Row1.mk c1 c2 c3)
 #>     | _ => none
 #> 
 #> /-- Node 3: a row of a `select` with aggregates, one per group. -/
@@ -136,7 +150,7 @@ lean_source(loss_by_desk, positions)
 #>     (fun (r : Row1) => r.desk)
 #>     (fun (k : (Option String)) (grp : List Row1) => ({
 #>       desk := k,
-#>       loss := ((ZuProof.Zt.sumInt32 (grp.map fun (r : Row1) => (ZuProof.Zt.ifelse (ZuProof.Zt.gt r.pnl_stress r.pnl_base) (ZuProof.Zt.sub r.pnl_stress r.pnl_base) (some 0 : Option Int)))) : Option Float)
+#>       loss := ((ZuProof.Zt.sumF (grp.map fun (r : Row1) => ((ZuProof.Zt.ifelse (ZuProof.Zt.gtF ((ZuProof.Zt.subF r.pnl_stress r.pnl_base) : Option Float) (some (Float.ofBits 0x0000000000000000) : Option Float)) ((ZuProof.Zt.subF r.pnl_stress r.pnl_base) : Option Float) (some (Float.ofBits 0x0000000000000000) : Option Float)) : Option Float))) : Option Float)
 #>     } : Row3))
 #>     t
 #> 
@@ -150,7 +164,6 @@ lean_source(loss_by_desk, positions)
 #> steps fails, as zutable raises a value error there. -/
 #> def run (t1 : ZuProof.Table Row1) : Except ZuProof.Failure (ZuProof.Table Row3) := do
 #>   let t2 := step2 t1
-#>   let _ <- ZuProof.guard (fun (r : Row1) => ZuProof.firstFail [ZuProof.Zt.int32Fail (ZuProof.Zt.sub r.pnl_stress r.pnl_base)]) t2
 #>   let t3 := step3 t2
 #>   pure t3
 #> 
@@ -163,8 +176,8 @@ lean_source(loss_by_desk, positions)
 #> structure Row1 where
 #>   mk ::
 #>   desk : Option String
-#>   pnl_base : Option Int
-#>   pnl_stress : Option Int
+#>   pnl_base : Option Rat
+#>   pnl_stress : Option Rat
 #>   deriving Repr, BEq
 #> 
 #> /-- Node 3: a row of a `select` with aggregates, one per group. -/
@@ -184,7 +197,7 @@ lean_source(loss_by_desk, positions)
 #>     (fun (r : Row1) => r.desk)
 #>     (fun (k : (Option String)) (grp : List Row1) => ({
 #>       desk := k,
-#>       loss := ((ZuProof.Zt.sumInt32 (grp.map fun (r : Row1) => (ZuProof.Zt.ifelse (ZuProof.Zt.gt r.pnl_stress r.pnl_base) (ZuProof.Zt.sub r.pnl_stress r.pnl_base) (some 0 : Option Int)))) : Option Rat)
+#>       loss := ((ZuProof.Zt.sumF (grp.map fun (r : Row1) => ((ZuProof.Zt.ifelse (ZuProof.Zt.gtF ((ZuProof.Zt.subF r.pnl_stress r.pnl_base) : Option Rat) (some (0 : Rat) : Option Rat)) ((ZuProof.Zt.subF r.pnl_stress r.pnl_base) : Option Rat) (some (0 : Rat) : Option Rat)) : Option Rat))) : Option Rat)
 #>     } : Row3))
 #>     t
 #> 
@@ -200,10 +213,93 @@ lean_source(loss_by_desk, positions)
 #> 
 #> /-- A row of `Row1` read exactly: each float64 through float64_exact. -/
 #> noncomputable def exactRow1 (r : Row1) : Exact.Row1 :=
-#>   Exact.Row1.mk r.desk r.pnl_base r.pnl_stress
+#>   Exact.Row1.mk r.desk (r.pnl_base.map ZuProof.float64_exact) (r.pnl_stress.map ZuProof.float64_exact)
 #> 
 #> end loss_by_desk
 ```
+
+## Proofs by hand
+
+Some claims hold but are beyond the automatic script. “No desk is NA” is
+one: `where` keeps a row only when `desk != "XVA"` is `TRUE`, and for an
+`NA` desk it is `NA`, so no group has an `NA` desk.
+[`check()`](https://pedrobtz.github.io/zuproof/reference/check.md) tests
+it on random tables and reports it as tested.
+
+``` r
+
+claim(loss_by_desk, "no desk is NA", all(!is.na(desk)))
+```
+
+``` r
+
+check(loss_by_desk, schema = positions)
+#> loss_by_desk
+#>   ... the claims above, then
+#>   no desk is NA            tested: no counterexample in 100 random tables
+```
+
+You, or a colleague who writes Lean, can prove it by hand.
+[`check()`](https://pedrobtz.github.io/zuproof/reference/check.md)
+states each claim in Lean as `Claim.«description»`, in a namespace named
+after the query, and a proof by hand is the theorem
+`Proof.«description»` in the file `Proofs/loss_by_desk.lean` of a
+directory of Lean modules, here `lean/`:
+
+``` lean
+import Checks.loss_by_desk
+
+namespace loss_by_desk
+
+theorem Proof.«no desk is NA» : Claim.«no desk is NA» := by
+  intro t1 r hr
+  simp only [query, step2, step3, ZuProof.mem_aggregate, ZuProof.mem_firstKeys,
+    List.mem_map, ZuProof.mem_filter] at hr
+  obtain ⟨k, ⟨r0, ⟨_, hne⟩, rfl⟩, rfl⟩ := hr
+  cases h : r0.desk with
+  | none => simp [h, ZuProof.Zt.ne] at hne
+  | some d => simp [ZuProof.Zt.not, ZuProof.Zt.isNa]
+
+end loss_by_desk
+```
+
+Given the directory as `lean`,
+[`check()`](https://pedrobtz.github.io/zuproof/reference/check.md) has
+Lean check the proof against the claim’s statement, and writes nothing
+there:
+
+``` r
+
+check(loss_by_desk, schema = positions, lean = "lean")
+#> loss_by_desk
+#>   ... the claims above, then
+#>   no desk is NA            proven by hand
+#>     axioms: none beyond Lean's own
+```
+
+The statements are written anew by every
+[`check()`](https://pedrobtz.github.io/zuproof/reference/check.md), and
+the proofs never. When the query changes, the statement can change with
+it, and a proof written for the old query may no longer prove it. The
+report then says the proof is broken, with what Lean said, and tests the
+claim instead. Here the `where` gained a second condition,
+`desk != "XVA" & desk != "FX"`:
+
+``` r
+
+check(loss_by_desk, schema = positions, lean = "lean")
+#> loss_by_desk
+#>   no desk is NA   broken
+#>     hand proof: Proofs/loss_by_desk.lean does not build:
+#>       error: Proofs/loss_by_desk.lean:23:9: unsolved goals
+#>       case none
+#>       ...
+#>     tested: no counterexample in 100 random tables
+```
+
+A proof that still goes through after the query changed proves the new
+statement, and the claim stays proven. A proof that uses `sorry` is
+reported too, as proven with `sorryAx` among its axioms.
 
 ## Two queries, one answer
 
@@ -221,12 +317,16 @@ checks with the others.
 
 loss_by_desk_v2 <- function(positions) {
   kept <- positions[desk != "XVA"]
-  kept[, .(loss = sum(ifelse(pnl_stress > pnl_base, pnl_stress - pnl_base, 0L))),
+  kept[, .(loss = sum(ifelse(pnl_stress - pnl_base > 0, pnl_stress - pnl_base, 0))),
        by = desk]
 }
 
 same(loss_by_desk, loss_by_desk_v2)
 same_total(loss_by_desk, loss_by_desk_v2, loss)
+```
+
+``` r
+
 check(loss_by_desk, schema = positions)
 #> loss_by_desk
 #>   ... the claims above, then
@@ -267,6 +367,10 @@ loss_by_desk_r <- function(positions) {
 
 lean_as(loss, "Risk.loss", type = float64(float64, float64))
 claim(loss_by_desk_r, "loss is never negative", all(is.na(loss) | loss >= 0))
+```
+
+``` r
+
 check(loss_by_desk_r, schema = positions, lean = "lean")
 #> loss_by_desk_r
 #>   loss is never negative   proven

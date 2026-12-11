@@ -94,3 +94,50 @@
   finds false with a counterexample on which `zutable` gives the two
   queries different rows (#8). Queries with different columns, or an
   `r()` node, are refused.
+- `same(q1, q2)` now means that `q2` gives a result wherever `q1` does,
+  with the same rows; where `q1` raises an error nothing is claimed. An
+  input on which `q2` raises an error and `q1` does not, such as an
+  `int32` overflow the rewrite introduces or a join with
+  `multiple = "error"` on a second match, makes the claim false, and the
+  report replays it through `zutable`, printing the error. Equivalence
+  is the claim both ways.
+  [`same_total()`](https://pedrobtz.github.io/zuproof/reference/same.md)
+  follows the same rule (#26).
+- A counterexample whose replay raises `zutable_multiple_error` is read
+  as `zutable` giving no result, as a `zutable_value_error` is, instead
+  of stopping
+  [`check()`](https://pedrobtz.github.io/zuproof/reference/check.md)
+  (#26).
+- `check(timeout = 120)` limits each proof and each test to that many
+  seconds. A proof stopped there is not proven, the report says “stopped
+  after 120 s”, and the claim is tested; a test stopped there gives
+  `unknown`; a build every claim needs stopped there stops
+  [`check()`](https://pedrobtz.github.io/zuproof/reference/check.md)
+  with a `zuproof_lean_error`. The first build of Lean’s libraries,
+  which can take minutes, is not limited (#22).
+- A claim can be proven by hand, in Lean (#9).
+  [`check()`](https://pedrobtz.github.io/zuproof/reference/check.md)
+  states each claim about `q` as `Claim.«description»`, in the Lean
+  namespace named after `q`, and reads a proof by hand, the theorem
+  `Proof.«description»`, from `Proofs/<q>.lean` in the directory given
+  as `lean`, which imports `Checks.<q>`. A claim with a proof by hand is
+  checked by it first: Lean checks the proof against the claim’s
+  statement as it is now, and the report says “proven by hand”, with the
+  axioms the proof rests on, `sorryAx` included. A proof Lean no longer
+  accepts, because the query or an assumption changed, is reported
+  `broken`, a fifth status, with what Lean said, and the claim is tested
+  on random tables instead (`false` when they find a counterexample).
+  [`check()`](https://pedrobtz.github.io/zuproof/reference/check.md)
+  writes nothing in `lean`, and `lean` may now hold only proofs. A query
+  whose name is not a plain Lean identifier, such as `loss.by.desk`, has
+  no proofs by hand.
+- A claim’s description names its statement in Lean, so
+  [`claim()`](https://pedrobtz.github.io/zuproof/reference/claim.md)
+  refuses one with a guillemet (`«`, `»`) or a control character, such
+  as a newline, with a `zuproof_claim_error`; so do
+  [`same()`](https://pedrobtz.github.io/zuproof/reference/same.md) and
+  [`same_total()`](https://pedrobtz.github.io/zuproof/reference/same.md)
+  for a second query whose name has one (#9).
+- The Get started vignette follows design §1’s risk query on `float64`
+  columns, runs every chunk that needs no Lean toolchain, and shows a
+  proof by hand (#9).

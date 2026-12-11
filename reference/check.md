@@ -9,7 +9,7 @@ Lean theorem, and reports how far each one got:
 ## Usage
 
 ``` r
-check(q, schema, tests = 100L, seed = NULL, lean = NULL)
+check(q, schema, tests = 100L, seed = NULL, lean = NULL, timeout = 120)
 ```
 
 ## Arguments
@@ -42,13 +42,19 @@ check(q, schema, tests = 100L, seed = NULL, lean = NULL)
 
   The directory of your Lean modules, which define what
   [`lean_as()`](https://pedrobtz.github.io/zuproof/reference/lean_as.md)
-  names, or `NULL`: a path. `check()` adds it to its Lake project as a
-  library and imports every module in it but those under `Proofs/`,
-  writing nothing there; the build output stays in the project. Each
-  module's path must be ASCII Lean identifiers (`Risk/Loss.lean` is
+  names and hold your proofs by hand, or `NULL`: a path. `check()` adds
+  it to its Lake project as a library and imports every module in it but
+  those under `Proofs/`, the proofs by hand, writing nothing there; the
+  build output stays in the project. Each module's path outside
+  `Proofs/` must be ASCII Lean identifiers (`Risk/Loss.lean` is
   `Risk.Loss`), and its first part none of the roots Lean, Plausible and
   zuproof's project take: `Lean`, `Init`, `Std`, `Lake`, `Plausible`,
   `ZuProof`, `Checks`, `Golden`, `Test` and `GenGolden`.
+
+- timeout:
+
+  The time limit of each run of Lean, in seconds: a whole number from 1,
+  or `Inf` for none.
 
 ## Value
 
@@ -58,16 +64,29 @@ status named by its description; `claims`, per claim its `description`,
 `claim`, `status`, the Lean `statement`; for a proven claim its
 `reading` (`"float"` or `"exact"`) and `axioms`, the axioms the proof
 rests on as Lean's `#print axioms` lists them; for a claim with no exact
-reading, `refused`, the condition saying why; and for a false claim its
-`counterexample` (a data frame, or a list of them named by input for a
-query of several inputs) and `replay` (whether `zutable`'s result on it
-violates the claim); for a claim tested in `zutable`, `note`;
-`assumptions`; `seed`; `tests`; `translations`, per `r()` node its
-`text`, `level` (1, not modelled; 2,
+reading, `refused`, the condition saying why; for a claim with a proof
+by hand, `hand`: its `status` (`"proven"` or `"broken"`), `theorem`,
+`file`, and for a broken one its `reason` (`"build"`, the file does not
+build; `"type"`, the theorem is not the claim's statement; `"check"`,
+Lean does not accept it as a proof of it; `"stopped"`, at the time
+limit) and Lean's `output`, and `tier2`, what the random tables found;
+for a claim whose proof by hand, proof or test was stopped at the time
+limit, `stopped`, `"hand"`, `"proof"`, `"test"` or several; and for a
+false claim its `counterexample` (a data frame, or a list of them named
+by input for a query of several inputs) and `replay`: `violated`,
+whether `zutable`'s result on it violates the claim, and `error`, the
+message of the error `zutable` raised instead of a result, if any (for
+[`same()`](https://pedrobtz.github.io/zuproof/reference/same.md), also
+`raised`, the query it raised in); for a claim tested in `zutable`,
+`note`; `assumptions`; `seed`; `tests`; `timeout`; `translations`, per
+`r()` node its `text`, `level` (1, not modelled; 2,
 [`lean_as()`](https://pedrobtz.github.io/zuproof/reference/lean_as.md);
 3, its body), `definition` and `inputs`, the number its differential
 test ran; `glosses`, what the axioms of the `r()` nodes mean, by name;
-and `project`, the Lake project's directory.
+`proofs`, for a query with a file of proofs by hand, its `file`,
+`module`, `dir` (the directory `lean`), whether it `built`, whether it
+was `stopped` at the time limit, and Lean's `output`; and `project`, the
+Lake project's directory.
 
 ## Details
 
@@ -87,7 +106,55 @@ and `project`, the Lake project's directory.
 
 - **unknown**: Plausible found too few random tables that meet the
   claim's hypotheses (NOT NULL columns,
-  [`assume()`](https://pedrobtz.github.io/zuproof/reference/claim.md)).
+  [`assume()`](https://pedrobtz.github.io/zuproof/reference/claim.md)),
+  or its test ran past the time limit;
+
+- **broken**: the claim has a proof by hand (see below) that no longer
+  proves its statement, and the random tables found no counterexample.
+  Where they find one, the claim is **false**, and the report says the
+  proof is broken too.
+
+## Proofs by hand
+
+A claim the script does not prove can be proven by hand, in Lean, in the
+directory of Lean modules given as `lean`. `check()` states each claim
+about `q` as `Claim.«description»`, in the Lean namespace named after
+`q`, a statement about every input table of the schema; a proof by hand
+is the theorem `Proof.«description»` in `Proofs/<q>.lean`, which imports
+`Checks.<q>`. For the query `loss_by_desk` and the claim "no desk is
+NA":
+
+    import Checks.loss_by_desk
+
+    namespace loss_by_desk
+
+    theorem Proof.«no desk is NA» : Claim.«no desk is NA» := by
+      ...
+
+    end loss_by_desk
+
+A claim on a query that computes a `float64` has a second statement,
+`Claim.«description».exact`, the claim on its exact reading, which a
+proof by hand may prove instead. The guillemets may be left out of a
+description that is a plain identifier, such as `nonneg`.
+
+Only a query whose name is a plain Lean identifier (ASCII letters,
+digits and `_`, from a letter, and not a Lean keyword) can have proofs
+by hand: `loss_by_desk`, not `loss.by.desk`. `check()` writes nothing in
+`lean`: it writes the statements in its own project, and regenerates
+them on every check, never the proofs.
+
+A claim with a proof by hand is checked by it first, before the script:
+Lean's kernel checks it against the claim's statement as it is now. The
+claim is **proven**, reported "proven by hand", with the axioms the
+proof rests on, `sorryAx` included where it uses `sorry`. Where Lean
+does not accept it, the proof is broken: the file does not build, which
+breaks every claim whose name it holds, or the theorem's type is not the
+claim's statement, which changed (a query or an assumption edited) or
+never was. The claim is then tested on random tables, and reported
+**broken** with what Lean said, or **false**. A proof that still checks
+after the query changed proves the new statement, and the claim is
+proven.
 
 ## What runs where
 
@@ -97,6 +164,15 @@ one file per proof attempt and per test, and runs `lake` there. The
 project depends on zuproof's Lean model, `ZuProof`, and on Plausible,
 which the first `check()` downloads and builds: a minute or so, once.
 Later checks build only what changed.
+
+Each later run of Lean, a proof attempt or a test, is stopped after
+`timeout` seconds, with the processes it started. A proof stopped there
+is not proven, the report says "stopped after `timeout` s", and the
+claim is tested; a test stopped there leaves the claim unknown, with the
+same reason. Building the query and its claims, and the differential
+test of its `r()` translations, have the same limit, and running past it
+stops `check()` with an error of class `zuproof_lean_error`. The first
+build, of the model and Plausible, has none.
 
 It needs a Lean toolchain: see
 [`install_elan()`](https://pedrobtz.github.io/zuproof/reference/install_elan.md)
@@ -159,7 +235,9 @@ A [`same()`](https://pedrobtz.github.io/zuproof/reference/same.md) or
 [`same_total()`](https://pedrobtz.github.io/zuproof/reference/same.md)
 claim about `q` compares it with a second query, translated beside it on
 the same input tables. Its proof, tests and counterexample are those of
-a claim, the counterexample run through `zutable` with both queries.
+a claim, the counterexample run through `zutable` with both queries: on
+it, `zutable` gives them different rows, or raises an error in the
+second query where the first gives a result.
 
 ## See also
 

@@ -1,13 +1,13 @@
 # State that two queries give the same result
 
-`same(q1, q2)` claims that the queries `q1` and `q2` give the same rows,
-in the same order, for every input: the same columns, of the same types,
-with the same values, compared as
+`same(q1, q2)` claims that the query `q2` gives a result wherever `q1`
+does, and the same rows, in the same order: the same columns, of the
+same types, with the same values, compared as
 [`identical()`](https://rdrr.io/r/base/identical.html) compares them
 (`NA` equal to `NA` and `NaN` to `NaN`, `-0` equal to `0`, `NA` not
-equal to `NaN`). `same_total(q1, q2, col)` claims that they give the
-same total of the column `col`: `zutable`'s `sum(col)` of each result,
-compared the same way.
+equal to `NaN`). `same_total(q1, q2, col)` claims that `q2` gives a
+result wherever `q1` does, and the same total of the column `col`:
+`zutable`'s `sum(col)` of each result, compared the same way.
 
 ## Usage
 
@@ -44,12 +44,15 @@ call, as "same rows as q2" or "same total of col as q2", so a repeated
 call replaces the earlier one. `q2` is recorded as it is when `same()`
 is called.
 
-A proof is about the two queries' exact results. A random table on which
-`zutable` raises a value error in either query (an `int32` out of range)
-has no result to compare, and tests nothing, as for
-[`claim()`](https://pedrobtz.github.io/zuproof/reference/claim.md). A
+Where `zutable` raises an error in `q1` (an `int32` out of range, a
+join's `multiple = "error"`), the claim says nothing, as for
+[`claim()`](https://pedrobtz.github.io/zuproof/reference/claim.md).
+Where it raises one in `q2` and not in `q1`, the claim is false: a
+rewrite that newly fails is not the same query. The claim goes one way:
+that the two are equivalent is `same(q1, q2)` and `same(q2, q1)`. A
 counterexample is run through `zutable`, which gives the two queries
-different rows (or totals) on it.
+different rows (or totals) on it, or raises an error in `q2` where `q1`
+gives a result.
 
 Refused, with an error of class `zuproof_claim_error`: queries that do
 not take the same arguments, and, by
