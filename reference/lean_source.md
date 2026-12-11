@@ -84,18 +84,23 @@ Names are looked up in the query's environment.
 ## What is translated
 
 The steps `where` (a filter), `select` (a projection) and `select` with
-aggregates, `by` and `having`, over columns of type `bool`, `int32`,
-`string`, `date` and `float64`, grouping by any of them, and every
-vocabulary function on those types. The rest is refused with an error of
+aggregates, `by` and `having`, `distinct`, `order` (a stable sort, `NA`
+last), `limit`, and
+[`zutable::join()`](https://pedrobtz.github.io/zutable/reference/join.html)
+(inner, left, right, full, semi and anti, with each `multiple` and
+`na_equal`), over columns of type `bool`, `int32`, `string`, `date` and
+`float64`, grouping, sorting and joining by any of them, and every
+vocabulary function on those types. A join with `multiple = "error"` has
+no result in `run` where a row has several matches, as `zutable` raises
+`zutable_multiple_error` there. The rest is refused with an error of
 class `zuproof_unsupported_error`, which names what was refused: a
-`distinct`, `sort`, `limit` or `join` step, a window (`over()`), an
-`r()` node not translated where no column holds it (a `by` key, a
-`having`), a column of another type, `cast()` of a `float64` to `string`
-(`zutable` writes a double's shortest digits, which the model does not),
-a `date_trunc()` unit other than `"year"`, `"quarter"`, `"month"`,
-`"week"` and `"day"`, and `upper()` or `lower()` of a constant that is
-not ASCII, which `zutable` maps as the platform does. A plan of a
-version zuproof does not know is refused with class
+window (`over()`), an `r()` node not translated where no column holds it
+(a `by` key, a `having`, a sort key), a column of another type, `cast()`
+of a `float64` to `string` (`zutable` writes a double's shortest digits,
+which the model does not), a `date_trunc()` unit other than `"year"`,
+`"quarter"`, `"month"`, `"week"` and `"day"`, and `upper()` or `lower()`
+of a constant that is not ASCII, which `zutable` maps as the platform
+does. A plan of a version zuproof does not know is refused with class
 `zuproof_plan_error`. Errors in the query itself are `zutable`'s own,
 raised by
 [`zutable::zt_plan()`](https://pedrobtz.github.io/zutable/reference/zt_plan.html).

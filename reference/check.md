@@ -153,11 +153,22 @@ random tables drawn as Plausible draws them, since Lean cannot run an
 axiom. Such a claim is never proven by a test, and the report notes
 "tested in zutable; r() not modelled".
 
+## Two queries
+
+A [`same()`](https://pedrobtz.github.io/zuproof/reference/same.md) or
+[`same_total()`](https://pedrobtz.github.io/zuproof/reference/same.md)
+claim about `q` compares it with a second query, translated beside it on
+the same input tables. Its proof, tests and counterexample are those of
+a claim, the counterexample run through `zutable` with both queries.
+
 ## See also
 
 [`claim()`](https://pedrobtz.github.io/zuproof/reference/claim.md) and
 [`assume()`](https://pedrobtz.github.io/zuproof/reference/claim.md) to
-state what to check.
+state what to check,
+[`same()`](https://pedrobtz.github.io/zuproof/reference/same.md) and
+[`same_total()`](https://pedrobtz.github.io/zuproof/reference/same.md)
+to compare two queries.
 
 ## Examples
 

@@ -248,18 +248,31 @@ difference out of range.</p>
 <h2 id="two-queries-one-answer">Two queries, one answer<a class="anchor" aria-label="anchor" href="#two-queries-one-answer"></a>
 </h2>
 <p>A rewritten query has to give the same rows as the one it replaces,
-and not only on a sample of historical data. <code>same()</code> states
-that as a single theorem over every input.</p>
+and not only on a sample of historical data. <code><a href="../reference/same.html">same()</a></code> states
+that as a single theorem over every input, and <code><a href="../reference/same.html">same_total()</a></code>
+states that a column’s total is the same. Both are claims about the
+first query, which <code><a href="../reference/check.html">check()</a></code> checks with the others.</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">loss_by_desk_v2</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">positions</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="va">positions</span><span class="op">[</span>where  <span class="op">=</span> <span class="op">!</span><span class="op">(</span><span class="va">desk</span> <span class="op">==</span> <span class="st">"XVA"</span><span class="op">)</span>,</span>
-<span>            select <span class="op">=</span> <span class="fu">.</span><span class="op">(</span>loss <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/ifelse.html" class="external-link">ifelse</a></span><span class="op">(</span><span class="va">pnl_stress</span> <span class="op">&gt;</span> <span class="va">pnl_base</span>,</span>
-<span>                                         <span class="va">pnl_stress</span> <span class="op">-</span> <span class="va">pnl_base</span>, <span class="fl">0L</span><span class="op">)</span><span class="op">)</span><span class="op">)</span>,</span>
-<span>            by     <span class="op">=</span> <span class="va">desk</span><span class="op">]</span></span>
+<span>  <span class="va">kept</span> <span class="op">&lt;-</span> <span class="va">positions</span><span class="op">[</span><span class="va">desk</span> <span class="op">!=</span> <span class="st">"XVA"</span><span class="op">]</span></span>
+<span>  <span class="va">kept</span><span class="op">[</span>, <span class="fu">.</span><span class="op">(</span>loss <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/ifelse.html" class="external-link">ifelse</a></span><span class="op">(</span><span class="va">pnl_stress</span> <span class="op">&gt;</span> <span class="va">pnl_base</span>, <span class="va">pnl_stress</span> <span class="op">-</span> <span class="va">pnl_base</span>, <span class="fl">0L</span><span class="op">)</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>       by <span class="op">=</span> <span class="va">desk</span><span class="op">]</span></span>
 <span><span class="op">}</span></span>
 <span></span>
-<span><span class="fu">same</span><span class="op">(</span><span class="va">loss_by_desk</span>, <span class="va">loss_by_desk_v2</span><span class="op">)</span></span>
-<span><span class="fu">same_total</span><span class="op">(</span><span class="va">loss_by_desk</span>, <span class="va">loss_by_desk_v2</span>, <span class="va">loss</span><span class="op">)</span></span></code></pre></div>
+<span><span class="fu"><a href="../reference/same.html">same</a></span><span class="op">(</span><span class="va">loss_by_desk</span>, <span class="va">loss_by_desk_v2</span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/same.html">same_total</a></span><span class="op">(</span><span class="va">loss_by_desk</span>, <span class="va">loss_by_desk_v2</span>, <span class="va">loss</span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/check.html">check</a></span><span class="op">(</span><span class="va">loss_by_desk</span>, schema <span class="op">=</span> <span class="va">positions</span><span class="op">)</span></span>
+<span><span class="co">#&gt; loss_by_desk</span></span>
+<span><span class="co">#&gt;   ... the claims above, then</span></span>
+<span><span class="co">#&gt;   same rows as loss_by_desk_v2            proven</span></span>
+<span><span class="co">#&gt;     axioms: none beyond Lean's own</span></span>
+<span><span class="co">#&gt;   same total of loss as loss_by_desk_v2   proven</span></span>
+<span><span class="co">#&gt;     axioms: none beyond Lean's own</span></span></code></pre></div>
+<p>Rows are the same when their values are, as <code><a href="https://rdrr.io/r/base/identical.html" class="external-link">identical()</a></code>
+compares them: <code>NA</code> equals <code>NA</code>, and
+<code>-0</code> equals <code>0</code>. A rewrite the script cannot prove
+is tested on random tables, and a counterexample is one on which
+<code>zutable</code> gives the two queries different rows.</p>
 </div>
 <div class="section level2">
 <h2 id="functions-lean-doesnt-know">Functions Lean doesn’t know<a class="anchor" aria-label="anchor" href="#functions-lean-doesnt-know"></a>

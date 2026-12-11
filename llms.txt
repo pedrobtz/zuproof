@@ -39,6 +39,9 @@ library(zuproof)
   : Say which Lean definition an R function computes
 - [`lean_source()`](https://pedrobtz.github.io/zuproof/reference/lean_source.md)
   : The Lean source of a query
+- [`same()`](https://pedrobtz.github.io/zuproof/reference/same.md)
+  [`same_total()`](https://pedrobtz.github.io/zuproof/reference/same.md)
+  : State that two queries give the same result
 
 # Articles
 

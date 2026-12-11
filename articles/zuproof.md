@@ -208,21 +208,39 @@ lean_source(loss_by_desk, positions)
 ## Two queries, one answer
 
 A rewritten query has to give the same rows as the one it replaces, and
-not only on a sample of historical data. `same()` states that as a
-single theorem over every input.
+not only on a sample of historical data.
+[`same()`](https://pedrobtz.github.io/zuproof/reference/same.md) states
+that as a single theorem over every input, and
+[`same_total()`](https://pedrobtz.github.io/zuproof/reference/same.md)
+states that a column’s total is the same. Both are claims about the
+first query, which
+[`check()`](https://pedrobtz.github.io/zuproof/reference/check.md)
+checks with the others.
 
 ``` r
 
 loss_by_desk_v2 <- function(positions) {
-  positions[where  = !(desk == "XVA"),
-            select = .(loss = sum(ifelse(pnl_stress > pnl_base,
-                                         pnl_stress - pnl_base, 0L))),
-            by     = desk]
+  kept <- positions[desk != "XVA"]
+  kept[, .(loss = sum(ifelse(pnl_stress > pnl_base, pnl_stress - pnl_base, 0L))),
+       by = desk]
 }
 
 same(loss_by_desk, loss_by_desk_v2)
 same_total(loss_by_desk, loss_by_desk_v2, loss)
+check(loss_by_desk, schema = positions)
+#> loss_by_desk
+#>   ... the claims above, then
+#>   same rows as loss_by_desk_v2            proven
+#>     axioms: none beyond Lean's own
+#>   same total of loss as loss_by_desk_v2   proven
+#>     axioms: none beyond Lean's own
 ```
+
+Rows are the same when their values are, as
+[`identical()`](https://rdrr.io/r/base/identical.html) compares them:
+`NA` equals `NA`, and `-0` equals `0`. A rewrite the script cannot prove
+is tested on random tables, and a counterexample is one on which
+`zutable` gives the two queries different rows.
 
 ## Functions Lean doesn’t know
 

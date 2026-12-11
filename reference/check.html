@@ -183,8 +183,18 @@ Lean cannot run an axiom. Such a claim is never proven by a test, and
 the report notes "tested in zutable; r() not modelled".</p>
     </div>
     <div class="section level2">
+    <h2 id="two-queries">Two queries<a class="anchor" aria-label="anchor" href="#two-queries"></a></h2>
+
+
+<p>A <code><a href="same.html">same()</a></code> or <code><a href="same.html">same_total()</a></code> claim about <code>q</code> compares it with a second
+query, translated beside it on the same input tables. Its proof, tests
+and counterexample are those of a claim, the counterexample run through
+<code>zutable</code> with both queries.</p>
+    </div>
+    <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
-    <div class="dont-index"><p><code><a href="claim.html">claim()</a></code> and <code><a href="claim.html">assume()</a></code> to state what to check.</p></div>
+    <div class="dont-index"><p><code><a href="claim.html">claim()</a></code> and <code><a href="claim.html">assume()</a></code> to state what to check, <code><a href="same.html">same()</a></code> and
+<code><a href="same.html">same_total()</a></code> to compare two queries.</p></div>
     </div>
 
     <div class="section level2">

@@ -117,13 +117,17 @@ query's environment.</p>
 
 
 <p>The steps <code>where</code> (a filter), <code>select</code> (a projection) and <code>select</code> with
-aggregates, <code>by</code> and <code>having</code>, over columns of type <code>bool</code>, <code>int32</code>,
-<code>string</code>, <code>date</code> and <code>float64</code>, grouping by any of them, and every
-vocabulary function on those types. The rest is refused with an error
-of class <code>zuproof_unsupported_error</code>, which names what was refused: a
-<code>distinct</code>, <code>sort</code>, <code>limit</code> or <code>join</code> step, a window (<code>over()</code>), an
-<code>r()</code> node not translated where no column holds it (a <code>by</code> key, a
-<code>having</code>), a column of another type, <code>cast()</code> of a <code>float64</code> to
+aggregates, <code>by</code> and <code>having</code>, <code>distinct</code>, <code>order</code> (a stable sort, <code>NA</code>
+last), <code>limit</code>, and <code><a href="https://pedrobtz.github.io/zutable/reference/join.html" class="external-link">zutable::join()</a></code> (inner, left, right, full, semi
+and anti, with each <code>multiple</code> and <code>na_equal</code>), over columns of type
+<code>bool</code>, <code>int32</code>, <code>string</code>, <code>date</code> and <code>float64</code>, grouping, sorting and
+joining by any of them, and every vocabulary function on those types.
+A join with <code>multiple = "error"</code> has no result in <code>run</code> where a row has
+several matches, as <code>zutable</code> raises <code>zutable_multiple_error</code> there.
+The rest is refused with an error of class <code>zuproof_unsupported_error</code>,
+which names what was refused: a window (<code>over()</code>), an <code>r()</code> node not
+translated where no column holds it (a <code>by</code> key, a <code>having</code>, a sort
+key), a column of another type, <code>cast()</code> of a <code>float64</code> to
 <code>string</code> (<code>zutable</code> writes a double's shortest digits, which the model
 does not), a <code>date_trunc()</code> unit other than <code>"year"</code>, <code>"quarter"</code>,
 <code>"month"</code>, <code>"week"</code> and <code>"day"</code>, and <code>upper()</code> or <code>lower()</code> of a
