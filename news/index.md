@@ -77,11 +77,13 @@ checks the properties you claim about its result there.
   tables with Plausible, or false, with the counterexample as a data
   frame replayed through `zutable`. A tested claim is never reported as
   proven.
-- The report lists the axioms each proof rests on, as Lean’s
-  `#print axioms` prints them, so `sorryAx` would show. A claim about
-  `float64` values is proven over exact rationals under the named axiom
-  `ZuProof.float64_exact`; one that needs
-  [`sqrt()`](https://rdrr.io/r/base/MathFun.html),
+- The report lists the axioms each proof rests on, as Lean’s kernel
+  collects them. A proof counts only on Lean’s own axioms,
+  `ZuProof.float64_exact` and the query’s own: one that rests on
+  `sorry`, `native_decide` or an `axiom` of yours is not proven, and the
+  report names the axiom. A claim about `float64` values is proven over
+  exact rationals under the named axiom `ZuProof.float64_exact`; one
+  that needs [`sqrt()`](https://rdrr.io/r/base/MathFun.html),
   [`exp()`](https://rdrr.io/r/base/Log.html),
   [`log()`](https://rdrr.io/r/base/Log.html) or `^` is tested instead,
   on tables with `NaN`, both infinities and `-0`. A claim proven on the
@@ -99,6 +101,16 @@ checks the properties you claim about its result there.
   Lean identifier of at most 236 characters;
   [`check()`](https://pedrobtz.github.io/zuproof/reference/check.md)
   checks a query of a longer name too, without them.
+- Your Lean modules are input
+  [`check()`](https://pedrobtz.github.io/zuproof/reference/check.md)
+  does not trust. What a proof proves and the axioms it rests on come
+  from Lean’s kernel, through an executable of zuproof’s Lean package
+  that runs none of their code, never from a message a Lean file prints;
+  and before a proof that rests on your modules counts, Lean’s kernel
+  checks them again (`leanchecker`). The query and its claims import
+  your modules only for a
+  [`lean_as()`](https://pedrobtz.github.io/zuproof/reference/lean_as.md)
+  node.
 - `check(timeout = )` limits each proof and each test, in seconds. A
   proof stopped there is not proven and the claim is tested; a test
   stopped there gives `unknown`.

@@ -57,9 +57,10 @@ and
 [`uninstall_elan()`](https://pedrobtz.github.io/zuproof/reference/install_elan.md)
 (D14). Stage 5a adds `float64` (D16, D20): its vocabulary and keys on
 `Float`, the exact reading over `Rat` beside it, tier 1 on both, and the
-axioms of each proof from `#print axioms` in the report. Stage 5b
-translates `r()` nodes at the three levels of design §5.6 (D17 to D19,
-D21): an axiom of whole columns, tested in `zutable`;
+axioms of each proof in the report (from Stage 11, D35, as Lean’s kernel
+collects them). Stage 5b translates `r()` nodes at the three levels of
+design §5.6 (D17 to D19, D21): an axiom of whole columns, tested in
+`zutable`;
 [`lean_as()`](https://pedrobtz.github.io/zuproof/reference/lean_as.md)
 with `check(lean = )`, the user’s Lean directory; a vocabulary body;
 each translation tested on 10000 inputs before any proof. Stage 6 adds
@@ -266,19 +267,35 @@ Claims and checking (design §5.4 to §5.8), Stage 4:
   not as false, and the replay names the query that raised (`raised`);
   `zt_try()` reads `zutable_value_error` and `zutable_multiple_error` as
   no result. From D26: `check(timeout = 120)` (`check_timeout()`),
-  `lake build ZuProof` first with no limit, then every run under the
-  limit: a stopped proof or test is recorded in the claim’s `stopped`, a
-  stopped `Claims` or `Diff` build raises `zuproof_lean_error` (field
-  `timeout`). From Stage 7 (D27): `Claims` declares
-  `Claim.«description»` (and `.exact`) per claim, `Checks/<query>.lean`
-  imports it, and a hand proof in `Proofs/<query>.lean` (the lib
-  `UserProofs`) is tried first: `Hands.lean` asks Lean which statement
-  each `Proof.«description»` has, `HandN` (or `HandExactN`) has the
-  kernel check it against the statement; otherwise the claim is
-  `broken`, tested by tier 2 and `false` when that finds a
+  `lake build ZuProof zuproof_kernel` first with no limit, then every
+  run under the limit: a stopped proof or test is recorded in the
+  claim’s `stopped`, a stopped `Claims` or `Diff` build raises
+  `zuproof_lean_error` (field `timeout`). From Stage 7 (D27): `Claims`
+  declares `Claim.«description»` (and `.exact`) per claim,
+  `Checks/<query>.lean` imports it, and a hand proof in
+  `Proofs/<query>.lean` (the lib `UserProofs`) is tried first; otherwise
+  the claim is `broken`, tested by tier 2 and `false` when that finds a
   counterexample. The report’s `proofs` and per claim `hand` and
-  `tier2`. From Stage 11: tier 2 in R for every claim
-  `check_unmodelled()` names (a level-1 node, or D29’s
+  `tier2`. From Stage 11 (D34 to D37, \#37, \#38, \#59), in phases:
+  build `Proofs.<query>`, then
+  [`kernel()`](https://rdrr.io/r/stats/kernel.html) (zuproof_kernel,
+  requests in `Hands.txt`) says per claim what the hand proof proves and
+  which user modules the file imports; tier 1 builds `ProofN`/`ExactN`
+  for the others and `LiftN` for a hand proof on the exact reading; one
+  more [`kernel()`](https://rdrr.io/r/stats/kernel.html) run
+  (`Axioms.txt`) collects the axioms of each built theorem and lifts; a
+  proof counts only on `kernel_allowed()`’s axioms (else hand `reason`
+  `"axioms"`, or the claim’s `unaccepted`); then `replay()`
+  (`lake env leanchecker`) on the user modules a would-be proof rests on
+  (else hand `reason` `"kernel"`; a
+  [`lean_as()`](https://pedrobtz.github.io/zuproof/reference/lean_as.md)
+  module refused stops
+  [`check()`](https://pedrobtz.github.io/zuproof/reference/check.md));
+  then per claim tier 2. `Query.lean` and `Diff.lean` import the user’s
+  modules only with a
+  [`lean_as()`](https://pedrobtz.github.io/zuproof/reference/lean_as.md)
+  node. From Stage 11: tier 2 in R for every claim `check_unmodelled()`
+  names (a level-1 node, or D29’s
   [`sum()`](https://rdrr.io/r/base/sum.html) and
   [`mean()`](https://rdrr.io/r/base/mean.html); a pair through
   `check_tier2_pair_r()`), noted by `check_r_note()`; and tier 2 after a
@@ -286,14 +303,18 @@ Claims and checking (design §5.4 to §5.8), Stage 4:
   `zutable` confirms its counterexample, else `proven` with its `tier2`.
 - `R/proofs.R` (Stage 7, D27): `hand_name()` (a description’s Lean name,
   or `zuproof_claim_error`), `hand_plain()`, `hand_alias_write()`,
-  `hand_file()`, the Lean text (`hand_statements()`,
-  `hand_probe_text()`, `hand_check_text()`), `hand_probe_read()`,
-  `hand_mentions()` (which claims a file that does not build names), and
-  the report’s `hand_why()` and `hand_error_lines()`.
-- `R/axioms.R`: `axioms_read()`, the set `#print axioms` printed for a
-  theorem (each proof file prints its own, after `end <ns>`), and how
-  the report lists it (`axioms_beyond_lean()`, `axioms_describe()`, the
-  gloss of `ZuProof.float64_exact`).
+  `hand_file()`, `hand_statements()`, `hand_mentions()` (which claims a
+  file that does not build names), and the report’s `hand_why()` and
+  `hand_error_lines()`.
+- `R/kernel.R` (Stage 11, D35 to D37): what zuproof_kernel is asked and
+  answers: `kernel_hex()`, `kernel_unhex()`, `kernel_name()` (a name’s
+  components as the executable reads them), `kernel_key()` (as it writes
+  them), `kernel_requests()`, `kernel_read()` (its `#zuproof` lines,
+  strictly, else `zuproof_lean_error`), `kernel_allowed()` (the axioms a
+  proof may rest on, by key) and `kernel_unaccepted()`.
+- `R/axioms.R`: how the report lists a proof’s axioms
+  (`axioms_beyond_lean()`, `axioms_describe()`, the gloss of
+  `ZuProof.float64_exact`).
 - `R/rsource.R`: reads the tables Lean prints as R source, accepting
   only what `ZuProof.RSource` writes.
 - `R/toolchain.R`: the lookup (`lean_toolchain()`), `lake_run()`
@@ -330,9 +351,9 @@ Plausible `v4.36.0` (D13):
   [`check()`](https://pedrobtz.github.io/zuproof/reference/check.md)
   reads; `Sample.tables`, the tables tier 2 in R runs), `Differential`
   (the differential test’s inputs, D21’s edge grid then random bits, and
-  `run`, which prints them with a definition’s outputs), `Hand`
-  (`probe`, which says whether a hand proof has the claim’s statement as
-  its type, Stage 7). `ZuProof` imports Plausible.
+  `run`, which prints them with a definition’s outputs), `Kernel` (Stage
+  11, D35: the `zuproof_kernel` executable’s code, not imported by
+  `ZuProof`; root `ZuProofKernel.lean`). `ZuProof` imports Plausible.
 - `Golden/` test code: `Write` (golden files as R source, re-exporting
   `ZuProof.RSource`; `TPlan`, a translated plan of one or two named
   inputs as the generator runs it), `Core`, `Vocab`, `Float64` and
@@ -343,7 +364,7 @@ Plausible `v4.36.0` (D13):
   which pass when they build (`Test/Float`: the kernel computes IEEE
   rounding, so a law axiom on `float64_exact` would prove `False`, D16;
   `Test/Differential`: the differential inputs’ count and order, and
-  `rCell`; `Test/Hand`: the probe’s four answers; `Test/Aggregate`:
+  `rCell`; `Test/Kernel`: zuproof_kernel’s answers; `Test/Aggregate`:
   [`sum()`](https://rdrr.io/r/base/sum.html) and
   [`mean()`](https://rdrr.io/r/base/mean.html) opaque on `Float`, D29;
   `Test/String`: `upper()` and `lower()` beyond ASCII opaque, D33).
@@ -358,8 +379,14 @@ Plausible `v4.36.0` (D13):
   must work, without `elan` or `lake` on the `PATH` (D9). Tests needing
   Lean skip without a toolchain.
 - The report never shows a tested claim as proven, and its axiom list
-  comes from Lean’s `#print axioms`, not from `zuproof`’s own
-  bookkeeping (§5.5, §5.7).
+  comes from Lean’s kernel (zuproof_kernel’s `Lean.collectAxioms`), not
+  from `zuproof`’s own bookkeeping (§5.5, §5.7). Nothing
+  [`check()`](https://pedrobtz.github.io/zuproof/reference/check.md)
+  reads comes from a message a Lean file prints (D35): the user’s Lean
+  is untrusted input (D34 to D37), and no generated module imports it
+  without a
+  [`lean_as()`](https://pedrobtz.github.io/zuproof/reference/lean_as.md)
+  node.
 - `check(lean = )` writes nothing in the user’s directory (D17): Lake’s
   output goes to the cache project. No proof runs before the
   differential test of every translated `r()` node passed (D21), and a
@@ -368,7 +395,8 @@ Plausible `v4.36.0` (D13):
   [`check()`](https://pedrobtz.github.io/zuproof/reference/check.md)
   regenerates the statements and never touches the proofs, and a hand
   proof is proven only when Lean’s kernel checks it against the current
-  statement, with its `#print axioms` (`sorryAx` included) listed (D27).
+  statement, rests on no axiom beyond `kernel_allowed()`’s, and the
+  kernel replays the user’s modules it rests on (D27, D35 to D37).
 - Nothing installs from
   [`check()`](https://pedrobtz.github.io/zuproof/reference/check.md),
   tests or examples (D14). Tests that look for a toolchain isolate
@@ -450,11 +478,10 @@ most of that the claims project’s first build.
 
 Stage 5a adds `golden/float64/` and `test-golden-float64.R` (the
 `float64` vocabulary against the local executor; the same goldens on
-DuckDB and through the translator’s Lean test), `test-axioms.R`
-(`axioms_read()` on recorded outputs; Lean: fixture proofs against
-`Lean.collectAxioms`, design §1’s claim proven under `float64_exact`
-alone, a `float64` key proven on `Float` with no axiom, assumptions as
-hypotheses of the exact reading) and, in `test-claims.R`, the
+DuckDB and through the translator’s Lean test), `test-axioms.R` (Lean:
+design §1’s claim proven under `float64_exact` alone, a `float64` key
+proven on `Float` with no axiom, assumptions as hypotheses of the exact
+reading) and, in `test-claims.R`, the
 [`sqrt()`](https://rdrr.io/r/base/MathFun.html) refusal and the wider
 random pool. A golden run muffles base R’s own warnings
 (`golden_run()`): zutable raises none, and R’s `^` warns on
@@ -490,8 +517,8 @@ replayed through `zutable` with both queries, two joins,
 passes each input by name, `golden_schema()` gives a golden input’s
 schema, `golden_compare_set()` compares a whole set on an engine, and
 `lean_harness()` runs plans of two inputs. `same_schema()`
-(`helper-check.R`) and `axioms_fixture()` (`helper-axioms.R`) live in
-helpers because the shuffle reorders a test file’s top-level code.
+(`helper-check.R`) live in helpers because the shuffle reorders a test
+file’s top-level code.
 
 D25 and D26 (#26, \#22) add, in `test-same.R`, the `ok` conjunct’s text
 and proof module, the replay naming the query that raised, and in Lean
@@ -504,8 +531,6 @@ stopped proof, test, `Claims` and `Diff` runs with a scripted one (not
 Windows), and a real proof stopped at 5 s; in `test-claims.R`,
 `timeout`’s refusals. Helpers: `sleeping_lake()` and `scripted_lake()`
 (`helper-lean.R`).
-[`check()`](https://pedrobtz.github.io/zuproof/reference/check.md)’s log
-starts with `build ZuProof`.
 
 Stage 7 adds `test-proofs.R`: descriptions as Lean names and their
 refusal, the alias file, `Claims.lean`’s statements, `user_lean()` with
@@ -546,6 +571,21 @@ one R code found apart (`test-lean-as.R`, also the group key run against
 found false in `zutable` (`test-proofs.R`), and tier 2 after an exact
 proof, false or still proven (`test-axioms.R`). `lean/Test/Aggregate`
 and `lean/Test/String` check what no proof can use.
+
+Stage 11’s untrusted-Lean fixes (D34 to D37) add `test-kernel.R` (the
+hex of names both ways, under a hostile locale; `kernel_read()` on
+answers and its refusals; the allow-list by component), and in
+`test-proofs.R` the scripted Lake runs of the kernel flow and, in Lean,
+\#37’s `<` override (claims found false, the hand proof broken), \#38’s
+redefined `#print axioms`, a theorem added with `debug.skipKernelTC`
+(`leanchecker` refuses it) and rewritten axiom summaries, and \#59’s
+`native_decide` and user axiom; in `test-lean-as.R`, a script proof on a
+[`lean_as()`](https://pedrobtz.github.io/zuproof/reference/lean_as.md)
+definition’s axiom not proven. `kernel_says()` (`helper-lean.R`) writes
+an answer for `scripted_lake()`; `project_axioms()` takes a `module`;
+`local_proofs()` writes other modules beside `Proofs/`.
+[`check()`](https://pedrobtz.github.io/zuproof/reference/check.md)’s log
+starts with `build ZuProof zuproof_kernel`.
 
 ## Continuous integration
 
