@@ -63,6 +63,7 @@ and Windows on x86_64.
 ## Examples
 
 ``` r
+# Not run: it downloads and installs elan and Lean.
 if (FALSE) { # \dontrun{
 install_elan()
 uninstall_elan()

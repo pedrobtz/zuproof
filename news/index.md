@@ -16,12 +16,14 @@ checks the properties you claim about its result there.
   [`zutable::join()`](https://pedrobtz.github.io/zutable/reference/join.html)
   (inner, left, right, full, semi and anti, with `multiple` and
   `na_equal`), on `bool`, `int32`, `float64`, `string` and `date`
-  columns and the whole of `zutable`’s vocabulary on them. Each step and
-  function is checked against both of `zutable`’s executors, local and
-  DuckDB, on golden tables. Steps the model does not have are refused
-  with a `zuproof_unsupported_error`, and so is a query named after a
-  namespace Lean already has (`Id`, `StateT`, `Task`, …), which would
-  not compile.
+  columns and the whole of `zutable`’s vocabulary on them. A date is one
+  `zutable` holds, within 2^31 - 2 days of 1970-01-01: date arithmetic
+  and `date_trunc()` that leave that range are a value error, as `int32`
+  overflow is. Each step and function is checked against both of
+  `zutable`’s executors, local and DuckDB, on golden tables. Steps the
+  model does not have are refused with a `zuproof_unsupported_error`,
+  and so is a query named after a namespace Lean already has (`Id`,
+  `StateT`, `Task`, …), which would not compile.
 - Where `zutable` follows the platform, the model leaves the value
   unknown, so a proof holds on every platform:
   [`sum()`](https://rdrr.io/r/base/sum.html) and
